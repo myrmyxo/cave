@@ -96,6 +96,9 @@ namespace Cave
                 { (2, 3), new OneSprite("PeatTile", false) },
                 { (3, 0), new OneSprite("PlantMatter", false) },
                 { (3, 1), new OneSprite("Wood", false) },
+                { (3, 2), new OneSprite("Charcoal", false) },
+                { (3, 3), new OneSprite("Wood", false) },
+                { (3, 4), new OneSprite("SandstoneOrangeTile", true) },
                 { (4, 0), new OneSprite("FleshTile", true) },
                 { (4, 1), new OneSprite("BoneTile", true) },
                 { (4, 2), new OneSprite("SkinTile", true) },
@@ -337,19 +340,19 @@ namespace Cave
 
             Bitmap[] numberBitmapArray = slice(numbersSprite.bitmap, 11, 1);
             numberSprites = new Dictionary<int, OneSprite>();
-            for (int i = 0; i < numberBitmapArray.Count(); i++) { numberSprites.Add(i, new OneSprite(numberBitmapArray[i])); }
+            for (int i = 0; i < numberBitmapArray.Length; i++) { numberSprites.Add(i, new OneSprite(numberBitmapArray[i])); }
 
             Bitmap[] letterUpBitmapArray = slice(lettersUpSprite.bitmap, 26, 1);
             letterUpSprites = new Dictionary<string, OneSprite>();
-            for (int i = 0; i < letterUpBitmapArray.Count(); i++) { letterUpSprites.Add("ABCDEFGHIJKLMNOPQRSTUVWXYZ"[i].ToString(), new OneSprite(letterUpBitmapArray[i])); }
+            for (int i = 0; i < letterUpBitmapArray.Length; i++) { letterUpSprites.Add("ABCDEFGHIJKLMNOPQRSTUVWXYZ"[i].ToString(), new OneSprite(letterUpBitmapArray[i])); }
 
             Bitmap[] letterLowBitmapArray = slice(lettersLowSprite.bitmap, 26, 1);
             letterLowSprites = new Dictionary<string, OneSprite>();
-            for (int i = 0; i < letterLowBitmapArray.Count(); i++) { letterLowSprites.Add("abcdefghijklmnopqrstuvwxyz"[i].ToString(), new OneSprite(letterLowBitmapArray[i])); }
+            for (int i = 0; i < letterLowBitmapArray.Length; i++) { letterLowSprites.Add("abcdefghijklmnopqrstuvwxyz"[i].ToString(), new OneSprite(letterLowBitmapArray[i])); }
             
             Bitmap[] symbolsBitmapArray = slice(symbolsSprite.bitmap, 27, 1);
             symbolsSprites = new Dictionary<string, OneSprite>();
-            for (int i = 0; i < symbolsBitmapArray.Count(); i++) { symbolsSprites.Add(" !?.…,;:'-—_()[]{}<>/\\*&#%°"[i].ToString(), new OneSprite(symbolsBitmapArray[i])); }
+            for (int i = 0; i < symbolsBitmapArray.Length; i++) { symbolsSprites.Add(" !?.…,;:'-—_()[]{}<>/\\*&#%°"[i].ToString(), new OneSprite(symbolsBitmapArray[i])); }
 
             letterAllSprites = new Dictionary<string, OneSprite>();
             foreach (int key in numberSprites.Keys) { letterAllSprites[key.ToString()] = numberSprites[key]; }
@@ -359,11 +362,11 @@ namespace Cave
 
             Bitmap[] arrowBitmapArray = slice(arrowsSprite.bitmap, 4, 1);
             arrowSprites = new Dictionary<int, OneSprite>();
-            for (int i = 0; i < arrowBitmapArray.Count(); i++) { arrowSprites.Add(i, new OneSprite(arrowBitmapArray[i])); }
+            for (int i = 0; i < arrowBitmapArray.Length; i++) { arrowSprites.Add(i, new OneSprite(arrowBitmapArray[i])); }
 
             Bitmap[] operationSignBitmapArray = slice(operationSignsSprite.bitmap, 6, 1);
             operationSignSprites = new Dictionary<int, OneSprite>();
-            for (int i = 0; i < operationSignBitmapArray.Count(); i++) { operationSignSprites.Add(i, new OneSprite(operationSignBitmapArray[i])); }
+            for (int i = 0; i < operationSignBitmapArray.Length; i++) { operationSignSprites.Add(i, new OneSprite(operationSignBitmapArray[i])); }
         }
 
 
@@ -380,7 +383,7 @@ namespace Cave
                     for (int i = 0; i < dimensions.Item1; i++)
                     {
                         Color pixelColor = bitmapToPut.GetPixel(i, j);
-                        for (int k = 0; k < paletteList.Count(); k++) { if (pixelColor == paletteList[k]) { goto afterTest; } }
+                        for (int k = 0; k < paletteList.Count; k++) { if (pixelColor == paletteList[k]) { goto afterTest; } }
                         paletteList.Add(pixelColor);
                     afterTest:;
                     }
@@ -610,7 +613,8 @@ namespace Cave
             Screens.Screen screen = game.playerList[0].screen;
             if (debugMode)
             {
-                drawNumber(game.overlayBitmap, screen.dynamicStructureLoadedChunkIndexes.Count, (420, 120), 1, true);    // Dynamic Structures count
+                drawNumber(game.overlayBitmap, screen.dynamicStructures.Count, (420, 120), 1, true);    // Dynamic Structures count
+                drawNumber(game.overlayBitmap, screen.dynamicStructureLoadedChunkIndexes.Count, (450, 120), 1, true);    // Dynamic Structures count
                 drawNumber(game.overlayBitmap, game.mousePosition.x, (320, 120), 1, true);    // Mouse pos X
                 drawNumber(game.overlayBitmap, game.mousePosition.y, (350, 120), 1, true);    // Mouse pos Y
                 drawNumber(game.overlayBitmap, game.screenMousePosition.x, (320, 108), 1, true);    // Mouse pos X
@@ -696,7 +700,7 @@ namespace Cave
             int jMod = 0;
             for (int i = 0; i < stringo.Length; i++)
             {
-                if (sentence != null && jMod < sentence.textWrappingIdx.Count() && i == sentence.textWrappingIdx[jMod]) { printI = 0; jMod++; }
+                if (sentence != null && jMod < sentence.textWrappingIdx.Length && i == sentence.textWrappingIdx[jMod]) { printI = 0; jMod++; }
                 Sprites.drawSpriteOnCanvas(bitmap, letterAllSprites[stringo[i].ToString()].bitmap, (pos.x + printI * 7 * scaleFactor, pos.y + jMod * 12 + (letterHoverSpeed == 0 ? 0 : (int)(Sin(timeElapsed * 10 + i * letterHoverSpeed * 0.1f, 10) * 4.99f - 2))), scaleFactor, centeredDraw);
                 counto += 8 * scaleFactor;
                 printI++;
@@ -735,8 +739,8 @@ namespace Cave
                 {
                     int colorIdx;
                     Color pixelColor = bitmap.GetPixel(i, j);
-                    for (int k = 0; k < palette.Count(); k++) { if (pixelColor == palette[k]) { colorIdx = k; goto afterTest; } }
-                    colorIdx = palette.Count();
+                    for (int k = 0; k < palette.Count; k++) { if (pixelColor == palette[k]) { colorIdx = k; goto afterTest; } }
+                    colorIdx = palette.Count;
                     palette.Add(pixelColor);
                 afterTest:;
                     thirdLine = thirdLine + colorIdx.ToString() + ";";

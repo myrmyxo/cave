@@ -46,10 +46,12 @@ namespace Cave
         }
         public class ColorRange
         {
+            public int a;
             public (int v, int h, int s) r;
             public (int v, int h, int s) g;
             public (int v, int h, int s) b;
-            public ColorRange((int v, int h, int s) red, (int v, int h, int s) green, (int v, int h, int s) blue) { r = red; g = green; b = blue; }
+            public ColorRange((int v, int h, int s) red, (int v, int h, int s) green, (int v, int h, int s) blue) { a = 255; r = red; g = green; b = blue; }
+            public ColorRange(int trans, (int v, int h, int s) red, (int v, int h, int s) green, (int v, int h, int s) blue) { a = trans; r = red; g = green; b = blue; }
             public Color getBaseColor() { return Color.FromArgb(r.v, g.v, b.v); }
             public Color getLightColor() { return Color.FromArgb(255, (int)((r.v + 255) * 0.5f), (int)((g.v + 255) * 0.5f), (int)((b.v + 255) * 0.5f)); }
         }
@@ -77,6 +79,7 @@ namespace Cave
             public bool isTransformant; // Fairy liquid
             public bool isSlippery;
 
+            public bool isClimbable;    // Ladders
             public bool isBurrowable;
             public bool isSterile;
             public bool ignoreTileFeatures;
@@ -91,9 +94,10 @@ namespace Cave
             public float biomeColorBlend;
             public (int x, int y, int z)? isTextured;
             public bool isTransparent;
+            public bool forceDrawLikeSolidTile;
             public TileTraits(string namee, ColorRange cR = null, bool Air = false, bool Liq = false, bool San = false, bool L = false, bool A = false, bool T = false,
                 bool S = false, (int propagationThreshold, int destructionThreshold)? F = null, ((int type, int subType) type, float chance)? bT = null, bool? iFC = null,
-                bool B = false, bool St = false, bool iTF = false, float bCB = 0.1f, (int x, int y, int z)? Tex = null, bool Tr = false)
+                bool C = false, bool B = false, bool St = false, bool iTF = false, float bCB = 0.1f, (int x, int y, int z)? Tex = null, bool Tr = false, bool? fDLST = null)
             {
                 megaType = 0;
                 name = namee;
@@ -108,6 +112,7 @@ namespace Cave
                 isTransformant = T;
                 isSlippery = S;
 
+                isClimbable = C;
                 isBurrowable = B;
                 isSterile = St;
                 ignoreTileFeatures = iTF;
@@ -120,6 +125,7 @@ namespace Cave
                 biomeColorBlend = bCB;
                 isTextured = Tex;
                 isTransparent = Tr || isLiquid || isAir;
+                forceDrawLikeSolidTile = fDLST ?? false;
             }
             public void setType((int type, int subType) typeToSet) { type = typeToSet; }
         }
@@ -131,45 +137,45 @@ namespace Cave
             tileTraitsDict = new Dictionary<(int type, int subType), TileTraits>()
             {
                 { (-9, 0), new TileTraits("Liquid Caramel Tile", bCB:0.1f,
-                cR:new ColorRange((100, 0, 0), (30, 0, 0), (15, 0, 0)),           Liq:true                                  ) },
+                cR:new ColorRange(200, (100, 0, 0), (30, 0, 0), (15, 0, 0)),           Liq:true, fDLST:true                 ) },
 
-                { (-8, 0), new TileTraits("Slime", bCB:0.2f,
-                cR:new ColorRange((145, 0, 0), (175, 0, 0), (115, 0, 0)),         Liq:true                                  ) },
+                { (-8, 0), new TileTraits("Slime", bCB:0.1f,
+                cR:new ColorRange(200, (145, 0, 0), (175, 0, 0), (115, 0, 0)),         Liq:true                             ) },
 
-                { (-7, 0), new TileTraits("Acid", bCB:0.2f,
-                cR:new ColorRange((120, 0, 0), (180, 0, 0), (60, 0, 0)),          Liq:true, A:true                          ) },
+                { (-7, 0), new TileTraits("Acid", bCB:0.1f,
+                cR:new ColorRange(200, (120, 0, 0), (180, 0, 0), (60, 0, 0)),          Liq:true, A:true                     ) },
 
-                { (-6, 0), new TileTraits("Blood", bCB:0.2f,
-                cR:new ColorRange((100, 0, 0), (15, 0, 0), (25, 0, 0)),           Liq:true                                  ) },
-                { (-6, 1), new TileTraits("Deoxygenated Blood", bCB:0.2f,
-                cR:new ColorRange((65, 0, 0), (5, 0, 0), (35, 0, 0)),             Liq:true                                  ) },
+                { (-6, 0), new TileTraits("Blood", bCB:0.1f,
+                cR:new ColorRange(200, (100, 0, 0), (15, 0, 0), (25, 0, 0)),           Liq:true, fDLST:true                 ) },
+                { (-6, 1), new TileTraits("Deoxygenated Blood", bCB:0.1f,
+                cR:new ColorRange(200, (65, 0, 0), (5, 0, 0), (35, 0, 0)),             Liq:true, fDLST:true                 ) },
 
-                { (-5, 0), new TileTraits("Honey", bCB:0.2f,
-                cR:new ColorRange((210, 0, 0), (145, 0, 0), (35, 0, 0)),          Liq:true                                  ) },
+                { (-5, 0), new TileTraits("Honey", bCB:0.1f,
+                cR:new ColorRange(130, (210, 0, 0), (145, 0, 0), (35, 0, 0)),          Liq:true                             ) },
 
                 { (-4, 0), new TileTraits("Lava", bCB:0.05f,
-                cR:new ColorRange((255, 0, 0), (90, 0, 0), (0, 0, 0)),            Liq:true, L:true                          ) },
+                cR:new ColorRange(200, (255, 0, 0), (90, 0, 0), (0, 0, 0)),            Liq:true, L:true                     ) },
 
-                { (-3, 0), new TileTraits("Fairy Liquid", bCB:0.2f,
-                cR:new ColorRange((105, 0, 0), (80, 0, 0), (120, 0, 0)),          Liq:true, T:true                          ) },
+                { (-3, 0), new TileTraits("Fairy Liquid", bCB:0.1f,
+                cR:new ColorRange(150, (105, 0, 0), (80, 0, 0), (120, 0, 0)),          Liq:true, T:true                     ) },
 
                 { (-2, -1), new TileTraits("Ice", bCB:0.2f,
-                cR:new ColorRange((160, 0, 0), (160, 0, 0), (200, 0, 0)),          Tr:true, S:true, St:true, iTF:true       ) },
+                cR:new ColorRange((160, 0, 0), (160, 0, 0), (200, 0, 0)),               Tr:true, S:true, St:true, iTF:true  ) },
                 { (-2, 0), new TileTraits("Water", bCB:0.2f,
-                cR:new ColorRange((80, 0, 0), (80, 0, 0), (120, 0, 0)),           Liq:true                                  ) },
+                cR:new ColorRange(130, (80, 0, 0), (80, 0, 0), (120, 0, 0)),           Liq:true                             ) },
                 { (-2, 2), new TileTraits("SaltWater", bCB:0.2f,
-                cR:new ColorRange((100, 0, 0), (100, 0, 0), (110, 0, 0)),         Liq:true                                  ) },
+                cR:new ColorRange(130, (100, 0, 0), (100, 0, 0), (110, 0, 0)),         Liq:true                             ) },
 
                 { (-1, 0), new TileTraits("Piss", bCB:0.2f,
-                cR:new ColorRange((120, 0, 0), (120, 0, 0), (80, 0, 0)),          Liq:true                                  ) },
+                cR:new ColorRange(130, (120, 0, 0), (120, 0, 0), (80, 0, 0)),          Liq:true                             ) },
 
 
-                { (0, -3), new TileTraits("Airror", bCB:0.5f,
-                cR:new ColorRange((140, 0, 0), (140, 0, 0), (140, 0, 0)),         Air:true                                  ) },
-                { (0, -2), new TileTraits("Erroil", bCB:0.5f,
-                cR:new ColorRange((140, 0, 0), (140, 0, 0), (140, 0, 0)),         Liq:true                                  ) },
-                { (0, -1), new TileTraits("Errore", bCB:0.5f,
-                cR:new ColorRange((140, 0, 0), (140, 0, 0), (140, 0, 0))                                                    ) },
+                { (0, -3), new TileTraits("Airror", bCB:0,
+                cR:new ColorRange((240, 0, 0), (140, 0, 0), (240, 0, 0)),         Tex:(-1, 0, 0), Air:true                  ) },
+                { (0, -2), new TileTraits("Erroil", bCB:0,
+                cR:new ColorRange(200, (200, 0, 0), (80, 0, 0), (200, 0, 0)),     Tex:(-1, 0, 0), Liq:true                  ) },
+                { (0, -1), new TileTraits("Errore", bCB:0,
+                cR:new ColorRange((160, 0, 0), (0, 0, 0), (160, 0, 0)),           Tex:(-1, 0, 0)                            ) },
                 { (0, 0), new TileTraits("Air", bCB:1,  // 1 so that it is ALWAYS the color of the background !!!
                 cR:new ColorRange((140, 0, 0), (140, 0, 0), (140, 0, 0)),         Air:true                                  ) },
 
@@ -190,8 +196,14 @@ namespace Cave
 
                 { (3, 0), new TileTraits("Plant Matter", bCB:0.35f, F:(75, 250), bT:((7, 0), 5),
                 cR:new ColorRange((10, 0, 0), (60, 0, 0), (30, 0, 0))                                                       ) },
-                { (3, 1), new TileTraits("Wood Tile", bCB:0.1f, F:(125, 600), bT:((7, 0), 5),
+                { (3, 1), new TileTraits("Wood Tile", bCB:0.1f, F:(125, 600), bT:((3, 2), 100),
                 cR:new ColorRange((145, 0, 0), (115, 0, 0), (90, 0, 0)),          Tex:(0, 1, 0), St:true                    ) },
+                { (3, 2), new TileTraits("Charcoal Tile", bCB:0.1f,
+                cR:new ColorRange((10, 0, 15), (10, 0, 15), (10, 0, 30)),         iFC:false                                 ) },
+                { (3, 3), new TileTraits("Vertical Wood Tile", bCB:0.1f, F:(125, 600), bT:((3, 2), 100),
+                cR:new ColorRange((85, 0, 0), (55, 0, 0), (30, 0, 0)),            Tex:(1, 0, 0), St:true                    ) },
+                { (3, 4), new TileTraits("Ladder Tile", bCB:0.1f, F:(125, 600), bT:((3, 2), 100),
+                cR:new ColorRange((60, 0, 0), (35, 0, 0), (20, 0, 0)),            Tex:(0, 1, 1), C:true, St:true            ) },
 
                 { (4, 0), new TileTraits("Flesh Tile", bCB:0.2f,
                 cR:new ColorRange((135, 0, 0), (55, 0, 0), (55, 0, 0))                                                      ) },
@@ -212,26 +224,26 @@ namespace Cave
                 cR:new ColorRange((120, 0, 0), (120, 0, 0), (125, 0, 0)),         San:true, Tex:(1, 1, 0), iFC:false, B:true) },
 
                 { (8, 0), new TileTraits("Yellow Sand Tile", bCB:0.1f,
-                cR:new ColorRange((220, 0, 0), (180, 0, 0), (50, 0, 0)),         San:true, Tex:(4, 1, 0), B:true            ) },
+                cR:new ColorRange((220, 0, 0), (180, 0, 0), (50, 0, 0)),          San:true, Tex:(4, 1, 0), B:true           ) },
                 { (8, 1), new TileTraits("Orange Sand Tile", bCB:0.1f,
-                cR:new ColorRange((225, 0, 0), (150, 0, 0), (50, 0, 0)),         San:true, Tex:(4, 1, 0), B:true            ) },
+                cR:new ColorRange((225, 0, 0), (150, 0, 0), (50, 0, 0)),          San:true, Tex:(4, 1, 0), B:true           ) },
                 { (8, 2), new TileTraits("Red Sand Tile", bCB:0.1f,
-                cR:new ColorRange((230, 0, 0), (120, 0, 0), (50, 0, 0)),         San:true, Tex:(4, 1, 0), B:true            ) },
+                cR:new ColorRange((230, 0, 0), (120, 0, 0), (50, 0, 0)),          San:true, Tex:(4, 1, 0), B:true           ) },
                 { (8, 3), new TileTraits("Gray Sand Tile", bCB:0.1f,
-                cR:new ColorRange((175, 0, 0), (160, 0, 0), (145, 0, 0)),        San:true, Tex:(4, 1, 0), B:true            ) },
+                cR:new ColorRange((175, 0, 0), (160, 0, 0), (145, 0, 0)),         San:true, Tex:(4, 1, 0), B:true           ) },
                 { (8, 4), new TileTraits("Brown Sand Tile", bCB:0.1f,
                 cR:new ColorRange((200, 0, 0), (155, 0, 0), (100, 0, 0)),         San:true, Tex:(4, 1, 0), B:true           ) },
 
                 { (9, 0), new TileTraits("Yellow Sandstone Tile", bCB:0.1f,
-                cR:new ColorRange((185, 0, 0), (150, 0, 0), (75, 0, 0)),         Tex:(2, 1, 0)                              ) },
+                cR:new ColorRange((185, 0, 0), (150, 0, 0), (75, 0, 0)),                    Tex:(2, 1, 0)                   ) },
                 { (9, 1), new TileTraits("Orange Sandstone Tile", bCB:0.1f,
-                cR:new ColorRange((190, 0, 0), (130, 0, 0), (75, 0, 0)),         Tex:(2, 1, 0)                              ) },
+                cR:new ColorRange((190, 0, 0), (130, 0, 0), (75, 0, 0)),                    Tex:(2, 1, 0)                   ) },
                 { (9, 2), new TileTraits("Red Sandstone Tile", bCB:0.1f,
-                cR:new ColorRange((195, 0, 0), (110, 0, 0), (75, 0, 0)),         Tex:(2, 1, 0)                              ) },
+                cR:new ColorRange((195, 0, 0), (110, 0, 0), (75, 0, 0)),                    Tex:(2, 1, 0)                   ) },
                 { (9, 3), new TileTraits("Gray Sandstone Tile", bCB:0.1f,
-                cR:new ColorRange((135, 0, 0), (125, 0, 0), (115, 0, 0)),        Tex:(2, 1, 0)                              ) },
+                cR:new ColorRange((135, 0, 0), (125, 0, 0), (115, 0, 0)),                   Tex:(2, 1, 0)                   ) },
                 { (9, 4), new TileTraits("Brown Sandstone Tile", bCB:0.1f,
-                cR:new ColorRange((165, 0, 0), (130, 0, 0), (95, 0, 0)),         Tex:(2, 1, 0)                              ) },
+                cR:new ColorRange((165, 0, 0), (130, 0, 0), (95, 0, 0)),                    Tex:(2, 1, 0)                   ) },
 
                 { (10, 0), new TileTraits("White Hard Candy Tile", bCB:0.1f,
                 cR:new ColorRange((245, 0, 0), (235, 0, 0), (240, 0, 0))                                                    ) },
@@ -3584,13 +3596,25 @@ namespace Cave
             public bool isVillage;
             public bool isNest;
 
+            public Dictionary<(int x, int y), (int type, int subType, int subSubType)> biomeVariationByType;
+            public Dictionary<string, (int type, int subType, int subSubType)> biomeVariationByCharacteristic;
+
             public bool takeBiomeTileTypeAsFillType;
             public (int type, int subType) baseFillType;
             public Dictionary<(int type, int subType), (int type, int subType)> biomeDependantFillType;
             public Dictionary<(int type, int subType), (int type, int subType)> dimensionDependantFillType;
 
+            // Village only shit
+            public (int type, int subType, int subSubType)? houseType;
+
+            // House only shit
+            public bool isWaterHouse;
+            public (int type, int subType) pilotiType;
+
             public StructureTraits(string namee, bool iD = false, bool iH = false, bool iV = false, bool iN = false, (int type, int subType)? bFT = null, bool tBTTAFT = false,
-                Dictionary<(int type, int subType), (int type, int subType)> bDFT = null, Dictionary<(int type, int subType), (int type, int subType)> dDFT = null)
+                Dictionary<(int x, int y), (int type, int subType, int subSubType)> bVBT = null, Dictionary<string, (int type, int subType, int subSubType)> bVBC = null,
+                Dictionary<(int type, int subType), (int type, int subType)> bDFT = null, Dictionary<(int type, int subType), (int type, int subType)> dDFT = null,
+                (int type, int subType, int subSubType)? hT = null, bool iWH = false, (int type, int subType)? pT = null)
             {
                 name = namee;
                 isHouse = iH;
@@ -3598,10 +3622,17 @@ namespace Cave
                 isNest = iN;
                 isDynamic = iD || isHouse || isVillage || isNest;
 
+                biomeVariationByType = bVBT;
+                biomeVariationByCharacteristic = bVBC;
+
                 takeBiomeTileTypeAsFillType = tBTTAFT;
                 baseFillType = bFT ?? (1, 0);
                 biomeDependantFillType = bDFT;
                 dimensionDependantFillType = dDFT;
+
+                houseType = hT;
+                isWaterHouse = iWH;
+                pilotiType = pT ?? baseFillType;
             }
         }
 
@@ -3622,10 +3653,14 @@ namespace Cave
                 { (2, 0, 0), new StructureTraits("Circular Blade", tBTTAFT:true, bDFT:baseBDFT, dDFT:baseDDFT) },
                 { (2, 1, 0), new StructureTraits("Star", tBTTAFT:true, bDFT:baseBDFT, dDFT:baseDDFT) },
                 { (3, 0, 0), new StructureTraits("Living Dimension Entry Portal", iD:true) },
-                { (3, 1, 0), new StructureTraits("Living Dimension Exit Portal", iD:true) },
+                { (3, 0, 1), new StructureTraits("Living Dimension Exit Portal", iD:true) },
                 { (4, 0, 0), new StructureTraits("Hornet Nest", iN:true) },
-                { (5, 0, 0), new StructureTraits("Fairy Village", iV:true) },
-                { (6, 0, 0), new StructureTraits("Fairy House", iH:true) },
+                { (5, 0, 0), new StructureTraits("Fairy Village", iV:true, hT:(6, 0, 0),
+                bVBC: new Dictionary<string, (int type, int subType, int subSubType)> { { "Wetland", (5, 1, 0) } } )},
+                { (5, 1, 0), new StructureTraits("Bog Fairy Village", iV:true, hT:(6, 1, 0)) },
+                { (6, 0, 0), new StructureTraits("Fairy House", iH:true, bFT:(3, 1),
+                bVBC: new Dictionary<string, (int type, int subType, int subSubType)> { { "Wetland", (6, 1, 0) } } )},
+                { (6, 1, 0), new StructureTraits("Bog Fairy House", iH:true, bFT:(3, 1), iWH:true, pT:(3, 3)) },
             };
 
             foreach ((int type, int subType, int subSubType) key in structureTraitsDict.Keys) { structureTraitsDict[key].type = key; }

@@ -22,8 +22,11 @@ namespace Cave
         public static int debugTestIntThree = 0;
         public static int debugTestIntFourth = 0;
 
+        // Game rules
         public static bool devMode = true;
         public static bool doBackgroundStructureGeneration = true;
+        public static bool moveLiquids = true;
+
         public static bool loadStructuresYesOrNo = false;
         public static bool spawnLakes = false;
         public static bool spawnNormalStructures = false;
@@ -42,7 +45,7 @@ namespace Cave
 
         public static Random rand = new Random();
 
-        public static bool[] arrowKeysState = { false, false, false, false };
+        public static bool[] arrowKeysState = { false, false, false, false };   // Left, Right, Down, Up
         public static bool digPress = false;
         public static bool jumpPress = false;
         public static bool[] placePress = { false, false };

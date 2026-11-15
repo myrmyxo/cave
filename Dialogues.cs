@@ -836,8 +836,8 @@ namespace Cave
 
         public static string replaceCharacterAtPosByDict(string sentence, int pos, Dictionary<char, string> dict)
         {
-            if (sentence.Count() <= pos || !dict.ContainsKey(sentence[pos])) { return sentence; }
-            return sentence.Substring(0, pos) + dict[sentence[pos]] + (sentence.Count() <= pos + 1 ? "" : sentence.Substring(pos + 1));
+            if (sentence.Length <= pos || !dict.ContainsKey(sentence[pos])) { return sentence; }
+            return sentence.Substring(0, pos) + dict[sentence[pos]] + (sentence.Length <= pos + 1 ? "" : sentence.Substring(pos + 1));
         }
         public static string replaceAllCharactersByDict(string sentence, Dictionary<char, string> dict)
         {

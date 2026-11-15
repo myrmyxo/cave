@@ -67,7 +67,7 @@ namespace Cave
             {
                 chunk = chunkToPut;
                 pos = firePos;
-                affectedTile = chunk.getTileContentInTHISChunk(firePos);
+                getAffectedTile();
                 if (affectedTile.isFireChoking) { isInvalidOnStartupOrGotKilled = true; return; }
                 affectedPlantElements = new List<PlantElement>();
                 HashSet<MaterialTraits> affectedMaterials = new HashSet<MaterialTraits>();
@@ -126,8 +126,17 @@ namespace Cave
                 {
                     foreach ((PlantElement pE, MaterialTraits MT) tuple in plant.returnAllPlantElementsWhichMaterialsAtPos(pos)) { affectedPlantElements.Add(tuple.pE); affectedMaterials.Add(tuple.MT); }
                 }
-                affectedTile = chunk.getTileContentInTHISChunk(pos);
+                getAffectedTile();
                 new Attack(chunk.screen, null, (0, 0, 0, 0), pos, (0, 0), this);
+            }
+            public void getAffectedTile()
+            {
+                affectedTile = chunk.getTileContentInTHISChunk(pos);
+                if (affectedTile.isFireChoking) { return; }
+                TileTraits backgroundTile = chunk.getBackgroundTileContentInTHISChunk(pos);
+                if (backgroundTile.flammability != null && (affectedTile.flammability is null || backgroundTile.flammability.Value.destructionThreshold > affectedTile.flammability.Value.destructionThreshold)) { affectedTile = backgroundTile; }
+                TileTraits foregroundTile = chunk.getBackgroundTileContentInTHISChunk(pos);
+                if (foregroundTile.flammability != null && (affectedTile.flammability is null || foregroundTile.flammability.Value.destructionThreshold > affectedTile.flammability.Value.destructionThreshold)) { affectedTile = backgroundTile; }
             }
             public void findEffectiveIntensity()
             {
@@ -145,16 +154,23 @@ namespace Cave
             }
             public void fireDestruction()
             {
-                if (affectedTile.flammability != null && affectedTile.flammability.Value.destructionThreshold > 0)
-                {
-                    if (affectedTile.burnTransformation != null && rand.NextDouble() * 100 < affectedTile.burnTransformation.Value.chance)
-                    {
-                        chunk.tileModification(pos.x, pos.y, affectedTile.burnTransformation.Value.type);
-                    }
-                    else { chunk.tileModification(pos.x, pos.y, (0, 0)); }
-                }
+                destroyInOneFillStatesArray(-1);
+                destroyInOneFillStatesArray(0);
+                destroyInOneFillStatesArray(1);
                 foreach (Plant plant in chunk.plants.Values) { plant.totalDestructionAtOnePos(pos, true); }
                 isInvalidOnStartupOrGotKilled = true;
+            }
+            public void destroyInOneFillStatesArray(int arrayToModify)
+            {
+                TileTraits tileTraits = chunk.getTileContentInTHISChunkByType(pos, arrayToModify);
+                if (tileTraits.flammability != null && tileTraits.flammability.Value.destructionThreshold > 0)
+                {
+                    if (tileTraits.burnTransformation != null && rand.NextDouble() * 100 < tileTraits.burnTransformation.Value.chance)
+                    {
+                        chunk.tileModification(pos.x, pos.y, tileTraits.burnTransformation.Value.type, arrayToModify);
+                    }
+                    else { chunk.tileModification(pos.x, pos.y, (0, 0), arrayToModify); }
+                }
             }
         }
 
@@ -1098,72 +1114,129 @@ namespace Cave
             public void findTileColorReal(int i, int j, bool isForeground)
             {
                 bool isBackGround = false;
-                TileTraits traits;
+                TileTraits tileTraits = null;
+                TileTraits liquidTileTraits = null;
                 if (isForeground)
                 {
-                    traits = foregroundFillStates[i, j];
-                    if (traits.isAir) { foregroundBitmap.SetPixel(i, j, Color.Transparent); return; }   // If doing foreground, and it is air, draw transparent
+                    tileTraits = foregroundFillStates[i, j];
+                    if (tileTraits.isAir) { foregroundBitmap.SetPixel(i, j, Color.Transparent); return; }   // If doing foreground, and it is air, draw transparent
                 }
                 else
                 {
-                    traits = fillStates[i, j];
-                    if (traits.isAir)
+                    tileTraits = fillStates[i, j];
+                    if (tileTraits.isLiquid) { liquidTileTraits = tileTraits; }
+                    if (!tileTraits.isSolid && !tileTraits.forceDrawLikeSolidTile)
                     {
-                        traits = backgroundFillStates[i, j];
-                        if (!traits.isAir) { isBackGround = true; }
+                        TileTraits tileTraitsSecond = tileTraits;
+                        tileTraits = backgroundFillStates[i, j];
+                        if (tileTraits.isAir) { if (liquidTileTraits is null) { tileTraits = tileTraitsSecond; } } // So it doesn't grayen the Air, and can put Airror texture
+                        else { isBackGround = true; }
                     }
                 }
 
                 int[] colorArray;
-                if (traits.isSolid) { colorArray = new int[] { baseColors[i, j].solid.r, baseColors[i, j].solid.g, baseColors[i, j].solid.b }; }
+                if (tileTraits.isSolid) { colorArray = new int[] { baseColors[i, j].solid.r, baseColors[i, j].solid.g, baseColors[i, j].solid.b }; }
                 else { colorArray = new int[] { baseColors[i, j].air.r, baseColors[i, j].air.g, baseColors[i, j].air.b }; }
-                // colorArray = new int[] { baseColors[i, j].solid.r, baseColors[i, j].solid.g, baseColors[i, j].solid.b };
+                
+                if (isBackGround || liquidTileTraits is null || liquidTileTraits.forceDrawLikeSolidTile)
+                {
+                    for (int k = 0; k < 3; k++) { colorArray[k] = (int)(colorArray[k] * tileTraits.biomeColorBlend); }
+                    colorArray[0] += (int)(tileTraits.colorRange.r.v * (1 - tileTraits.biomeColorBlend));
+                    colorArray[1] += (int)(tileTraits.colorRange.g.v * (1 - tileTraits.biomeColorBlend));
+                    colorArray[2] += (int)(tileTraits.colorRange.b.v * (1 - tileTraits.biomeColorBlend));
+                }
 
-                (int r, int g, int b, float mult) materialColor = (traits.colorRange.r.v, traits.colorRange.g.v, traits.colorRange.b.v, traits.biomeColorBlend);
-                for (int k = 0; k < 3; k++) { colorArray[k] = (int)(colorArray[k] * materialColor.mult); }
+                (int r, int g, int b) textureScore = getTileTextureScore(i, j, tileTraits, colorArray);
+                colorArray[0] += textureScore.r;
+                colorArray[1] += textureScore.g;
+                colorArray[2] += textureScore.b;
 
-                int rando = 0;
-                if (traits.isTextured != null)
+                if (isBackGround) { grayenColorArray(colorArray, 35, 30); }
+                Color colorToSet = Color.FromArgb(ColorClamp(colorArray[0]), ColorClamp(colorArray[1]), ColorClamp(colorArray[2]));
+
+                (isForeground ? foregroundBitmap : bitmap).SetPixel(i, j, colorToSet);
+                if (isForeground) { return; }   // To skip effectsBitmap shit when doing foreground
+
+                if (liquidTileTraits != null)
+                {
+                    if (!liquidTileTraits.forceDrawLikeSolidTile)   // If force draw like solid, it will keep colorToSet as the previous one that is the exact color of liquid (so effects bitmap will only apply transparency of this same color)
+                    {
+                        int[] colorArray2 = new int[] { baseColors[i, j].air.r, baseColors[i, j].air.g, baseColors[i, j].air.b };
+                        for (int k = 0; k < 3; k++) { colorArray2[k] = (int)(colorArray2[k] * liquidTileTraits.biomeColorBlend); }
+
+                        colorArray2[0] += (int)(liquidTileTraits.colorRange.r.v * (1 - liquidTileTraits.biomeColorBlend));
+                        colorArray2[1] += (int)(liquidTileTraits.colorRange.g.v * (1 - liquidTileTraits.biomeColorBlend));
+                        colorArray2[2] += (int)(liquidTileTraits.colorRange.b.v * (1 - liquidTileTraits.biomeColorBlend));
+
+                        float transInv255 = 255 / (float)liquidTileTraits.colorRange.a; // Adjust color to have the real color of the liquid, when transparency is applied when printing effectsBitmap. Might cause wrong colors if < 0 or > 255
+                        colorArray2[0] = baseColors[i, j].air.r + (int)(transInv255 * (colorArray2[0] - baseColors[i, j].air.r));
+                        colorArray2[1] = baseColors[i, j].air.g + (int)(transInv255 * (colorArray2[1] - baseColors[i, j].air.g));
+                        colorArray2[2] = baseColors[i, j].air.b + (int)(transInv255 * (colorArray2[2] - baseColors[i, j].air.b));
+                        
+                        colorToSet = Color.FromArgb(liquidTileTraits.colorRange.a, ColorClamp(colorArray2[0]), ColorClamp(colorArray2[1]), ColorClamp(colorArray2[2]));
+                    }
+                    else { colorToSet = Color.FromArgb(liquidTileTraits.colorRange.a, colorToSet); }    // Now need to apply the transparency of the color
+
+                    effectsBitmap.SetPixel(i, j, colorToSet);
+                }
+                else { effectsBitmap.SetPixel(i, j, Color.Transparent); }   // Not to have previous liquid not disappearing when tile changes
+            }
+            public void grayenColorArray(int[] colorArray, int grayeningPercentage, int valueModifier = 0)  // colorArray has 3 ints exactly, r, g, b
+            {
+                float mean = (colorArray[0] + colorArray[1] + colorArray[2]) * 0.33334f;
+                int coloringPercentage = 100 - grayeningPercentage;
+                colorArray[0] = valueModifier + (int)(0.01f * (colorArray[0] * coloringPercentage + mean * grayeningPercentage));
+                colorArray[1] = valueModifier + (int)(0.01f * (colorArray[1] * coloringPercentage + mean * grayeningPercentage));
+                colorArray[2] = valueModifier + (int)(0.01f * (colorArray[2] * coloringPercentage + mean * grayeningPercentage));
+            }
+            public (int r, int g, int b) getTileTextureScore(int i, int j, TileTraits tileTraits, int[] colorArray)
+            {
+                int textureScore = 0;
+                if (tileTraits.isTextured != null)
                 {
                     long randoLong = 0;
                     int mod = 0;
 
-                    if (traits.isTextured.Value.x == 3) // The uhhhh powdered sugar texture
+                    if (tileTraits.isTextured.Value.x == -1) // MISSING textoure ERRORE !!
+                    {
+                        if ((i + j) % 2 == 0) { int val = colorArray[1] - colorArray[0]; return (val, 0, val); } // fully grayen based on g color (the lowest so will become black/gray)
+                        return (0, 0, 0);
+                    }
+                    if (tileTraits.isTextured.Value.x == 3) // The uhhhh powdered sugar texture
                     {
                         int adjusto = (int)(LCGxy(((pos.x * 32 + i, pos.y * 32 + j), 5931), screen.seed)) % 1024;
 
                         (int x, int y) adjustedPos = (pos.x * 32 + i + adjusto / 32, pos.y * 32 + j + adjusto % 32);
-                        (int x, int y) posDiv = (PosDiv(adjustedPos.x, traits.isTextured.Value.y), PosDiv(adjustedPos.y, traits.isTextured.Value.y));
+                        (int x, int y) posDiv = (PosDiv(adjustedPos.x, tileTraits.isTextured.Value.y), PosDiv(adjustedPos.y, tileTraits.isTextured.Value.y));
 
                         randoLong += Abs(LCGxPos(posDiv.x) % 153);
                         randoLong += Abs(LCGyPos(posDiv.y) % 247);
-                        rando = Abs((int)(LCGyNeg(randoLong) % 279)) % 40 - 20;
-
-                        goto TextureApplied;
+                        textureScore = Abs((int)(LCGyNeg(randoLong) % 279)) % 40 - 20;
+                        return (textureScore, textureScore, textureScore);
                     }
-                    if (traits.isTextured.Value.x == 4) // Sandy texture
+                    if (tileTraits.isTextured.Value.x == 4) // Sandy texture
                     {
-                        rando = (int)(LCGxy(((pos.x * 32 + i, pos.y * 32 + j), 54379), screen.seed)) % 20 - 10;
-                        goto TextureApplied;
+                        textureScore = (int)(LCGxy(((pos.x * 32 + i, pos.y * 32 + j), 54379), screen.seed)) % 20 - 10;
+                        return (textureScore, textureScore, textureScore);
                     }
-                    if (traits.isTextured.Value.x == 5) // Diamond texture
+                    if (tileTraits.isTextured.Value.x == 5) // Diamond texture
                     {
                         (int x, int y) poso = rotate8((pos.x * 32 + i, pos.y * 32 + j), 1);
-                        poso = (PosDiv(poso.x, traits.isTextured.Value.y), PosDiv(poso.y, traits.isTextured.Value.y));
-                        rando = (int)(LCGxy((poso, 65893), screen.seed)) % (traits.isTextured.Value.y * 2) - traits.isTextured.Value.y;
-                        goto TextureApplied;
+                        poso = (PosDiv(poso.x, tileTraits.isTextured.Value.y), PosDiv(poso.y, tileTraits.isTextured.Value.y));
+                        textureScore = (int)(LCGxy((poso, 65893), screen.seed)) % (tileTraits.isTextured.Value.y * 2) - tileTraits.isTextured.Value.y;
+                        return (textureScore, textureScore, textureScore);
                     }
-                    if (traits.isTextured.Value.x == 6) // Caramel
+                    if (tileTraits.isTextured.Value.x == 6) // Caramel
                     {
-                        int stripe1 = PosDiv(pos.y * 32 + j, traits.isTextured.Value.y);
+                        int stripe1 = PosDiv(pos.y * 32 + j, tileTraits.isTextured.Value.y);
                         int yVar1 = (int)(LCGxy(((pos.x * 32, stripe1), 8542017), screen.seed)) % 8;
                         int yVar2 = (int)(LCGxy(((pos.x * 32 + 32, stripe1), 8542017), screen.seed)) % 8;
                         int yVar = (int)(((float)yVar1 * (32 - i) + (float)yVar2 * i) * 0.03125f);
-                        int stripe2 = PosDiv(pos.y * 32 + j - yVar, traits.isTextured.Value.y);
-                        rando = (int)(LCGxy(((0, stripe2), 584302), screen.seed)) % 20 - 10;
-                        goto TextureApplied;
+                        int stripe2 = PosDiv(pos.y * 32 + j - yVar, tileTraits.isTextured.Value.y);
+                        textureScore = (int)(LCGxy(((0, stripe2), 584302), screen.seed)) % 20 - 10;
+                        return (textureScore, textureScore, textureScore);
                     }
-                    if (traits.isTextured.Value.x == 7) // Honeycomb texture
+                    if (tileTraits.isTextured.Value.x == 7) // Honeycomb texture
                     {
                         int scoreX1 = PosMod(pos.x * 32 + i, 8);
                         if (scoreX1 > 3) { scoreX1 = 7 - scoreX1; }
@@ -1178,15 +1251,15 @@ namespace Cave
                         else { scoreY2 -= 3; }
 
                         (int x, int y) poso = (0, 0);
-                        if (Min(scoreX1, scoreX1 + scoreY1) > Min(scoreX2, scoreX2 + scoreY2)) { rando = traits.isTextured.Value.z; }
-                        else { rando = -traits.isTextured.Value.z; poso = (4, 7); };
+                        if (Min(scoreX1, scoreX1 + scoreY1) > Min(scoreX2, scoreX2 + scoreY2)) { textureScore = tileTraits.isTextured.Value.z; }
+                        else { textureScore = -tileTraits.isTextured.Value.z; poso = (4, 7); }
                         poso = (PosDiv(pos.x * 32 + i + poso.x, 8), PosDiv(pos.y * 32 + j + poso.y, 14));
 
-                        rando += (int)(LCGxy((poso, 584391), screen.seed)) % (traits.isTextured.Value.z * 2) - traits.isTextured.Value.z;
-                        goto TextureApplied;
+                        textureScore = (int)(LCGxy((poso, 584391), screen.seed)) % (tileTraits.isTextured.Value.z * 2) - tileTraits.isTextured.Value.z;
+                        return (textureScore, textureScore, textureScore);
                     }
 
-                    if (traits.isTextured.Value.x == 2)
+                    if (tileTraits.isTextured.Value.x == 2)
                     {
                         float modFloat = (((int)LCGxy(((pos.x, 0), 5423), screen.seed) % 100) * (31 - i) + ((int)LCGxy(((pos.x + 1, 0), 5423), screen.seed) % 100) * i);
                         int newMod = 13;
@@ -1197,61 +1270,38 @@ namespace Cave
                         mod = (int)(modFloat * 0.0025f);
                     }
 
-                    if (traits.isTextured.Value.x == 1) { randoLong += LCGxPos(pos.x * 32 + i) % 153; }
-                    if (traits.isTextured.Value.y == 1) { randoLong += LCGyPos(pos.y * 32 + j + mod) % 247; }
-                    rando = Abs((int)(LCGyNeg(randoLong) % 279)) % 40 - 20;
-
+                    if (tileTraits.isTextured.Value.x == 1)
+                    {
+                        if (tileTraits.isTextured.Value.z == 1) { textureScore += 12 - 24 * (i % 2); }
+                        else { randoLong += LCGxPos(pos.x * 32 + i) % 153; }
+                    }
+                    if (tileTraits.isTextured.Value.y == 1)
+                    {
+                        if (tileTraits.isTextured.Value.z == 1) { textureScore += 12 - 24 * (j % 2); }
+                        else { randoLong += LCGyPos(pos.y * 32 + j + mod) % 247; }
+                    }
+                    if (randoLong != 0) { textureScore = Abs((int)(LCGyNeg(randoLong) % 279)) % 40 - 20; }
                 }
-            TextureApplied:;
-
-                colorArray[0] += (int)(materialColor.r * (1 - materialColor.mult)) + rando;
-                colorArray[1] += (int)(materialColor.g * (1 - materialColor.mult)) + rando;
-                colorArray[2] += (int)(materialColor.b * (1 - materialColor.mult)) + rando;
-                if (isBackGround) { grayenColorArray(colorArray, 35, 30); }
-                Color colorToSet = Color.FromArgb(ColorClamp(colorArray[0]), ColorClamp(colorArray[1]), ColorClamp(colorArray[2]));
-
-                if (traits.type == (0, -1))  // csgo missing texture effect when thing is not in the the tha            SOIL
-                {
-                    if ((i + j) % 2 == 0) { colorToSet = Color.Black; }
-                    else { colorToSet = Color.FromArgb(180, 0, 180); }
-                }
-                else if (traits.type == (0, -2))  // csgo missing texture effect when thing is not in the the tha       LIQUID
-                {
-                    if ((i + j) % 2 == 0) { colorToSet = Color.FromArgb(60, 60, 60); }
-                    else { colorToSet = Color.FromArgb(200, 60, 200); }
-                }
-                else if (traits.type == (0, -3))  // csgo missing texture effect when thing is not in the the tha       AIR
-                {
-                    if ((i + j) % 2 == 0) { colorToSet = Color.FromArgb(110, 110, 110); }
-                    else { colorToSet = Color.FromArgb(255, 140, 255); }
-                }
-                (isForeground ? foregroundBitmap : bitmap).SetPixel(i, j, colorToSet);
-                effectsBitmap.SetPixel(i, j, traits.isLiquid ? Color.FromArgb(80, ColorClamp(colorArray[0]), ColorClamp(colorArray[1]), ColorClamp(colorArray[2])) : Color.Transparent);
+                return (textureScore, textureScore, textureScore);
             }
-            public void grayenColorArray(int[] colorArray, int grayeningPercentage, int valueModifier = 0)  // colorArray has 3 ints exactly, r, g, b
+            public TileTraits tileModification(int i, int j, (int type, int subType) newMaterial, int arrayToModify = 0)    // -1 : back, 0 : fill, 1 : fore
             {
-                float mean = (colorArray[0] + colorArray[1] + colorArray[2]) * 0.33334f;
-                int coloringPercentage = 100 - grayeningPercentage;
-                colorArray[0] = valueModifier + (int)(0.01f * (colorArray[0] * coloringPercentage + mean * grayeningPercentage));
-                colorArray[1] = valueModifier + (int)(0.01f * (colorArray[1] * coloringPercentage + mean * grayeningPercentage));
-                colorArray[2] = valueModifier + (int)(0.01f * (colorArray[2] * coloringPercentage + mean * grayeningPercentage));
-            }
-            public TileTraits tileModification(int i, int j, (int type, int subType) newMaterial)
-            {
+                TileTraits[,] arrayToUse = arrayToModify == 0 ? fillStates : (arrayToModify == -1 ? backgroundFillStates : foregroundFillStates);
                 i = PosMod(i);
                 j = PosMod(j);
                 (int x, int y) posToModify = (i + pos.x * 32, j + pos.y * 32);
-                TileTraits previous = fillStates[i, j];
+                TileTraits previous = arrayToUse[i, j];
                 TileTraits newTraits = getTileTraits(newMaterial);
-                fillStates[i, j] = newTraits;
+                arrayToUse[i, j] = newTraits;
                 findTileColor(i, j);
                 testLiquidUnstableNonspecific(posToModify.x, posToModify.y, newTraits);
                 modificationCount += 1;
                 checkForStructureAlteration(posToModify, newMaterial);
                 return previous;
             }
-            public TileTraits tileModification(int i, int j, TileTraits newTile)
+            public TileTraits tileModification(int i, int j, TileTraits newTile, int arrayToModify = 0)    // -1 : back, 0 : fill, 1 : fore
             {
+                TileTraits[,] arrayToUse = arrayToModify == 0 ? fillStates : (arrayToModify == -1 ? backgroundFillStates : foregroundFillStates);
                 i = PosMod(i);
                 j = PosMod(j);
                 (int x, int y) posToModify = (i + pos.x * 32, j + pos.y * 32);
@@ -1263,10 +1313,10 @@ namespace Cave
                 checkForStructureAlteration(posToModify, newTile.type);
                 return previous;
             }
-            public TileTraits getTileContentInTHISChunk((int x, int y) posToGet)
-            {
-                return fillStates[PosMod(posToGet.x), PosMod(posToGet.y)];
-            }
+            public TileTraits getForegroundTileContentInTHISChunk((int x, int y) posToGet) { return foregroundFillStates[PosMod(posToGet.x), PosMod(posToGet.y)]; }
+            public TileTraits getTileContentInTHISChunk((int x, int y) posToGet) { return fillStates[PosMod(posToGet.x), PosMod(posToGet.y)]; }
+            public TileTraits getBackgroundTileContentInTHISChunk((int x, int y) posToGet) { return backgroundFillStates[PosMod(posToGet.x), PosMod(posToGet.y)]; }
+            public TileTraits getTileContentInTHISChunkByType((int x, int y) posToGet, int arrayToModify = 0) { return arrayToModify == 0 ? fillStates[PosMod(posToGet.x), PosMod(posToGet.y)] : (arrayToModify == -1 ? backgroundFillStates[PosMod(posToGet.x), PosMod(posToGet.y)] : foregroundFillStates[PosMod(posToGet.x), PosMod(posToGet.y)]); }
             public void checkForStructureAlteration((int x, int y) posToTest, (int type, int subType) newType)
             {
                 foreach (Structure structure in screen.dynamicStructures.Values)

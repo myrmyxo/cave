@@ -446,6 +446,7 @@ namespace Cave
             public int[,] t;
             public int[,] b;
             public int[,] e;
+            public int[,] l;
 
             public int[] ent;
             public RoomJson(Room room)
@@ -457,6 +458,7 @@ namespace Cave
                 t = tileListToArray(room.tiles);
                 b = tileListToArray(room.borders);
                 e = tileListToArray(room.entrances);
+                l = tileListToArray(room.ladderTiles);
                 ent = new int[room.assignedEntities.Count];
                 int idx = 0;
                 foreach (Entity entity in room.assignedEntities) { ent[idx] = entity.id; idx++; }
@@ -469,6 +471,7 @@ namespace Cave
             public int villageId = 0;   // The ID of this house, in the VILLAGE structure (not the global Structure id, separate)
             public int roomId = 0;      // The current roomId to create new rooms
             public bool stable = false;
+            public int[,] cos;          // Cosmetic tiles
 
             public int[] ent;
             public HouseJson(House house)
@@ -486,6 +489,8 @@ namespace Cave
                 Entity[] entities = house.assignedEntities.ToArray();
                 ent = new int[house.assignedEntities.Count];
                 for (int i = 0; i < ent.Length; i++) { ent[i] = entities[i].id; }
+
+                cos = tileListToArray(house.cosmeticTiles);
             }
             public HouseJson() { }
         }
@@ -533,29 +538,32 @@ namespace Cave
         
         
         
-        public static int[,] tileListToArray(HashSet<(int x, int y)> listo)
+        public static int[,] tileListToArray(HashSet<(int x, int y)> hashSet)
         {
-            int[,] arrayo = new int[listo.Count, 2];
-            (int x, int y)[] keyo = listo.ToArray();
-            for (int i = 0; i < keyo.Length; i++)
+            if (hashSet is null) { return null; }
+            int[,] arrayo = new int[hashSet.Count, 2];
+            int i = 0;
+            foreach ((int x, int y) pos in hashSet)
             {
-                arrayo[i, 0] = keyo[i].x;
-                arrayo[i, 1] = keyo[i].y;
+                arrayo[i, 0] = pos.x;
+                arrayo[i, 1] = pos.y;
+                i++;
             }
             return arrayo;
         }
         public static int[,] fillstatesToArray(Dictionary<(int x, int y), (int type, int subType)> dicto)
         {
             int[,] arrayo = new int[dicto.Count, 4];
-            (int x, int y)[] keyo = dicto.Keys.ToArray();
             (int type, int subType) current;
-            for (int i = 0; i < keyo.Length; i++)
+            int i = 0;
+            foreach ((int x, int y) pos in dicto.Keys)
             {
-                arrayo[i, 0] = keyo[i].x;
-                arrayo[i, 1] = keyo[i].y;
-                current = dicto[keyo[i]];
+                arrayo[i, 0] = pos.x;
+                arrayo[i, 1] = pos.y;
+                current = dicto[pos];
                 arrayo[i, 2] = current.type;
                 arrayo[i, 3] = current.subType;
+                i++;
             }
             return arrayo;
         }
@@ -582,6 +590,7 @@ namespace Cave
         }
         public static HashSet<(int x, int y)> arrayToTileHashSet(int[,] arrayo)
         {
+            if (arrayo is null) { return null; }
             HashSet<(int x, int y)> listo = new HashSet<(int x, int y)>();
             for (int i = 0; i < arrayo.GetLength(0); i++)
             {

@@ -143,6 +143,7 @@ namespace Cave
                 else { type = findStructureType(); }
                 traits = getStructureTraits(type);
                 applyTraitsToStructure();
+                testStructureVariation();
 
                 if (isPlayerGenerated && forceStructure != null) { structureDict = forceStructure; }
                 if (!isPlayerGenerated) { drawStructure(); } // contains imprintChunks()
@@ -173,6 +174,29 @@ namespace Cave
             public void applyTraitsToStructure()
             {
                 isDynamic = traits.isDynamic;
+            }
+            public bool testStructureVariation()
+            {
+                if (traits.biomeVariationByType != null)
+                {
+                    BiomeTraits biomeTraits = screen.getChunkFromChunkPos(pos, true).biomeIndex[PosMod(pos.x), PosMod(pos.y)][0].traits;
+                    if (traits.biomeVariationByType.ContainsKey(biomeTraits.type)) { variateStructure(traits.biomeVariationByType[biomeTraits.type]); return true; }
+                }
+                if (traits.biomeVariationByCharacteristic != null)
+                {
+                    foreach (string characteristic in screen.getChunkFromChunkPos(pos, true).biomeIndex[PosMod(pos.x), PosMod(pos.y)][0].traits.characteristics)
+                    {
+                        if (traits.biomeVariationByCharacteristic.ContainsKey(characteristic)) { variateStructure(traits.biomeVariationByCharacteristic[characteristic]); return true; }
+                    }
+                }
+                return false;
+            }
+            public void variateStructure((int type, int subType, int subSubType) newType)
+            {
+                type = newType;
+                traits = getStructureTraits(type);
+                applyTraitsToStructure();
+                testStructureVariation();
             }
             public (int type, int subType, int subSubType) findStructureType()
             {
@@ -313,17 +337,11 @@ namespace Cave
                     seedo = LCGz(seedo);
                 }
 
-                (int x, int y) fillType = traits.baseFillType;
-                BiomeTraits mainStructureChunkBiomeTraits = screen.getChunkFromPixelPos(pos, true, false).biomeIndex[PosMod(pos.x), PosMod(pos.y)][0].traits;
-                if (traits.biomeDependantFillType != null && traits.biomeDependantFillType.ContainsKey(mainStructureChunkBiomeTraits.type)) { fillType = traits.biomeDependantFillType[mainStructureChunkBiomeTraits.type]; }
-                else if (traits.dimensionDependantFillType != null && !screen.isMonoBiome && traits.dimensionDependantFillType.ContainsKey(screen.type)) { fillType = traits.dimensionDependantFillType[screen.type]; }
-                else if (traits.takeBiomeTileTypeAsFillType) { fillType = mainStructureChunkBiomeTraits.realTileTypeForStructures; }
-
                 bool success;
                 if (type.type == 0) { success = drawLakeNew(); }
-                else if (type == (1, 0, 0)) { success = cubeAmalgam(fillType); }
-                else if (type == (2, 0, 0)) { success = sawBlade(fillType); }
-                else if (type == (2, 1, 0)) { success = star(fillType); }
+                else if (type == (1, 0, 0)) { success = cubeAmalgam(); }
+                else if (type == (2, 0, 0)) { success = sawBlade(); }
+                else if (type == (2, 1, 0)) { success = star(); }
                 else { success = false; }   // if not in these structure is not validated
 
                 if (success)
@@ -332,6 +350,15 @@ namespace Cave
                     imprintChunks(); 
                 }
                 else { isErasedFromTheWorld = true; }
+            }
+            public (int type, int subType) getFillType()
+            {
+                (int x, int y) fillType = traits.baseFillType;
+                BiomeTraits mainStructureChunkBiomeTraits = screen.getChunkFromPixelPos(pos, true, false).biomeIndex[PosMod(pos.x), PosMod(pos.y)][0].traits;
+                if (traits.biomeDependantFillType != null && traits.biomeDependantFillType.ContainsKey(mainStructureChunkBiomeTraits.type)) { fillType = traits.biomeDependantFillType[mainStructureChunkBiomeTraits.type]; }
+                else if (traits.dimensionDependantFillType != null && !screen.isMonoBiome && traits.dimensionDependantFillType.ContainsKey(screen.type)) { fillType = traits.dimensionDependantFillType[screen.type]; }
+                else if (traits.takeBiomeTileTypeAsFillType) { fillType = mainStructureChunkBiomeTraits.realTileTypeForStructures; }
+                return fillType;
             }
             public void initAfterStructureValidated()
             {
@@ -361,8 +388,9 @@ namespace Cave
                     }
                 }
             }
-            public bool cubeAmalgam((int x, int y) typeToFill)
+            public bool cubeAmalgam()
             {
+                (int x, int y) typeToFill = getFillType();
                 size = ((int)(seed % 5) + 1, (int)(LCGxPos(seed) % 5) + 1);
                 int squaresToDig = (int)(seed % (10 + (size.x * size.y))) + (int)(size.x * size.y * 0.2f) + 1;
                 long seedoX = seed;
@@ -388,8 +416,9 @@ namespace Cave
                 }
                 return true;
             }
-            public bool sawBlade((int x, int y) typeToFill)
+            public bool sawBlade()
             {
+                (int x, int y) typeToFill = getFillType();
                 int sizeX = (int)(seed % 5) + 1;
                 size = (sizeX, sizeX);
 
@@ -429,8 +458,9 @@ namespace Cave
                 }
                 return true;
             }
-            public bool star((int x, int y) typeToFill)
+            public bool star()
             {
+                (int x, int y) typeToFill = getFillType();
                 int sizeX = (int)(seed % 5) + 1;
                 size = (sizeX, sizeX);
 

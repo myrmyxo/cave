@@ -190,6 +190,7 @@ namespace Cave
                 (TileTraits entityPos, TileTraits under) returnType = applyForces();
                 TileTraits playerTile = returnType.entityPos;
                 TileTraits tileUnder = returnType.under;
+                TileTraits playerTileBackground = screen.getTileContent((posX, posY), layer: -1);
 
                 int directionState = 0;
                 if (arrowKeysState[0]) { directionState -= 1; }
@@ -272,9 +273,15 @@ namespace Cave
                     }
                     if (!dimensionSelection && !craftSelection)
                     {
+                        if (!inWater && playerTileBackground.isClimbable)
+                        {
+                            if (arrowKeysState[2] == arrowKeysState[3]) { speedY = 0; }
+                            else if (arrowKeysState[2]) { speedY -= 0.1f; }
+                            else if (arrowKeysState[3]) { speedY = Max(speedY, 0.25f); }
+                        }
+                        else if (arrowKeysState[2]) { speedY -= 0.5f; }
                         speedX += directionState * (tileUnder.isSlippery ? 0.2f : 0.5f);
                         if (onGround && (directionState == 0 || (directionState == 1 && speedX < 0) || (directionState == -1 && speedX > 0)) && !tileUnder.isSlippery) { ariGeoSlowDownX(0.7f, 0.3f); }  // Turn fast when on ground
-                        if (arrowKeysState[2]) { speedY -= 0.5f; }
                         if (onGround && !shiftPress && jumpPress) { Jump(directionState * Max(1, traits.jumpStrength.x), traits.jumpStrength.y); }
                         else if ((debugMode && jumpPress) || (inWater && arrowKeysState[3])) { speedY += 1f; }
                     }

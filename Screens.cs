@@ -92,7 +92,7 @@ namespace Cave
                 bool isPngToExport = false;
 
                 if (false) { forceBiome = (3, 0); isMonoeBiomeToPut = false; }
-                if (false) { forceBiome = (300, 1); isMonoeBiomeToPut = true; }
+                if (false) { forceBiome = (2, 1); isMonoeBiomeToPut = true; }
 
                 int PNGsize = 100;
 
@@ -104,15 +104,16 @@ namespace Cave
                 loadStructuresYesOrNo = true;
                 spawnLakes = false;
                 spawnNormalStructures = false;
-                spawnNests = true;
+                spawnNests = false;
                 spawnVillages = true;
                 spawnLoneHouses = true;
                 spawnEntitiesBool = false;
                 spawnPlants = false;
+
                 bool spawnNOTHING = false;
                 bool spawnEVERYTHING = false;
-                if (spawnNOTHING) { loadStructuresYesOrNo = false; spawnEntitiesBool = false; spawnPlants = false; }
-                if (spawnEVERYTHING) { loadStructuresYesOrNo = true; spawnEntitiesBool = true; spawnPlants = true; }
+                if (spawnNOTHING) { loadStructuresYesOrNo = false; spawnLakes = false; spawnNormalStructures = false; spawnNests = false; spawnVillages = false; spawnLoneHouses = false; spawnEntitiesBool = false; spawnPlants = false; }
+                if (spawnEVERYTHING) { loadStructuresYesOrNo = true; spawnLakes = true; spawnNormalStructures = true; spawnNests = true; spawnVillages = true; spawnLoneHouses = true; spawnEntitiesBool = true; spawnPlants = true; }
 
                 if (randomSeed)
                 {
@@ -345,11 +346,11 @@ namespace Cave
                     foreach (Particle particle in screen.activeParticles) { particle.moveParticle(); }
                     foreach (Structure structure in screen.dynamicStructures.Values) { structure.moveStructure(); }
                     screen.addRemoveEntities();
-                    foreach ((int x, int y) pos in screen.loadedChunks.Keys)
+                    if (moveLiquids) { foreach ((int x, int y) pos in screen.loadedChunks.Keys)
                     {
                         if (rand.Next(200) == 0) { screen.loadedChunks[(pos.x, pos.y)].unstableLiquidCount++; }
                         screen.loadedChunks[(pos.x, pos.y)].moveLiquids();
-                    }
+                    } }
                     foreach (Chunk chunk in screen.loadedChunks.Values) { chunk.applyRandomTileEffects(); }
 
                     screen.makeBitmapsOfPlants();
@@ -1667,8 +1668,9 @@ namespace Cave
             {
                 if (house == null) { return; }
                 foreach ((int x, int y) posToDrawAt in house.tiles) { drawPixel(gameBitmap, house.displayColor, posToDrawAt, camPos); }
-                foreach ((int x, int y) posToDrawAt in house.borders) { drawPixel(gameBitmap, Color.Black, posToDrawAt, camPos); }
-                foreach ((int x, int y) posToDrawAt in house.entrances) { drawPixel(gameBitmap, Color.White, posToDrawAt, camPos); }
+                foreach ((int x, int y) posToDrawAt in house.borders) { drawPixel(gameBitmap, Color.FromArgb(100, Color.Black), posToDrawAt, camPos); }
+                foreach ((int x, int y) posToDrawAt in house.entrances) { drawPixel(gameBitmap, Color.FromArgb(100, Color.White), posToDrawAt, camPos); }
+                foreach ((int x, int y) posToDrawAt in house.cosmeticTiles) { drawPixel(gameBitmap, Color.FromArgb(100, Color.Gray), posToDrawAt, camPos); }
             }
             public void drawEntityPathDebugOnScreen(Bitmap gameBitmap, (int x, int y) camPos, Player player)
             {
@@ -1869,10 +1871,13 @@ namespace Cave
                 }
                 return count;
             }
-            public TileTraits getTileContent((int x, int y) pos, bool forceMaturityLevelOne = true, bool onlyGetIfFullyLoaded = false)
+            public TileTraits getTileContent((int x, int y) pos, bool forceMaturityLevelOne = true, bool onlyGetIfFullyLoaded = false, int layer = 0)
             {
                 if (onlyGetIfFullyLoaded && !loadedChunks.ContainsKey(ChunkIdx(pos))) { return getTileTraits((0, -1)); }
-                return getChunkFromPixelPos(pos, forceMaturityLevelOne:forceMaturityLevelOne).fillStates[PosMod(pos.x), PosMod(pos.y)];
+                if (layer == 0) { return getChunkFromPixelPos(pos, forceMaturityLevelOne:forceMaturityLevelOne).fillStates[PosMod(pos.x), PosMod(pos.y)]; }
+                if (layer == -1) { return getChunkFromPixelPos(pos, forceMaturityLevelOne:forceMaturityLevelOne).backgroundFillStates[PosMod(pos.x), PosMod(pos.y)]; }
+                if (layer == 1) { return getChunkFromPixelPos(pos, forceMaturityLevelOne:forceMaturityLevelOne).foregroundFillStates[PosMod(pos.x), PosMod(pos.y)]; }
+                return getTileTraits((0, -1));  // This should never happen (if it does there's bug)
             }
             public TileTraits setTileContent((int x, int y) pos, (int type, int subType) typeToSet)
             {

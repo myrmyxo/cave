@@ -155,7 +155,7 @@ namespace Cave
                     borders = newBorders;
                 }
             }
-            public override void fillTiles()
+            public override void fillTiles(bool fillTiles = true, bool fillBorders = true, bool fillEntrances = true, bool fillLadders = true)
             {
                 nest.updateTiles();
                 HashSet<Chunk> chunkSet = new HashSet<Chunk>();
@@ -181,7 +181,7 @@ namespace Cave
 
                 foreach (Chunk chunk in chunkSet) { saveChunk(chunk); }
             }
-            public override void makeBubbleRoom((int x, int y) centerPos, int forceSize, bool minFloor = false, bool failIfNeighborsAir = true, bool failIfLiquid = true, bool failIfSolid = false)
+            public override void makeBubbleRoom((int x, int y) centerPos, int forceSize, int? minFloor = null, bool failIfNeighborsAir = true, bool failIfLiquid = true, bool failIfSolid = false)
             {
                 int tileAmount;
                 if (forceSize == 0) { tileAmount = (int)(25 + (seed % 750)); }
@@ -203,7 +203,7 @@ namespace Cave
                     tilesToTest.RemoveAt(0);
 
                     traits = nest.screen.getTileContent(currentTile);
-                    if (((minFloor && currentTile.y < centerPos.y) || traits.isLiquid && failIfLiquid) || (traits.isSolid && failIfSolid)) { goto SkipToNextIteration; }
+                    if (((minFloor != null && currentTile.y < minFloor) || traits.isLiquid && failIfLiquid) || (traits.isSolid && failIfSolid)) { goto SkipToNextIteration; }
                     if (failIfNeighborsAir)
                     {
                         foreach ((int x, int y) mod in neighbourArray)
@@ -247,7 +247,7 @@ namespace Cave
                 (int x, int y) posToTest;
                 (int x, int y) posToAdd;
                 int repeatCounter = 0;
-                while (tilesToTest.Count > 0 && repeatCounter < 5000000)
+                while (tilesToTest.Count > 0 && repeatCounter < 100000)
                 {
                     posToTest = tilesToTest[0];
                     tilesToTest.RemoveAt(0);
@@ -433,6 +433,7 @@ namespace Cave
                 type = typeToPut;
                 traits = getStructureTraits(type);
                 applyTraitsToStructure();
+                testStructureVariation();
 
                 NestRoom mainNestRoom = new NestRoom(posToPut, 0, currentRoomId, this);
                 if (!mainNestRoom.isToBeDestroyed)

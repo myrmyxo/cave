@@ -50,6 +50,7 @@ namespace Cave
             public HashSet<(int x, int y)> tiles = new HashSet<(int x, int y)>();
             public HashSet<(int x, int y)> borders = new HashSet<(int x, int y)>();
             public HashSet<(int x, int y)> entrances = new HashSet<(int x, int y)>();
+            public HashSet<(int x, int y)> ladderTiles;
             public bool containsDebris;
 
             public HashSet<Entity> assignedEntities = new HashSet<Entity>();
@@ -67,6 +68,7 @@ namespace Cave
                 tiles = arrayToTileHashSet(roomJson.t);
                 borders = arrayToTileHashSet(roomJson.b);
                 entrances = arrayToTileHashSet(roomJson.e);
+                ladderTiles = arrayToTileHashSet(roomJson.l);
                 findBorders();
                 foreach (int entityId in roomJson.ent)
                 {
@@ -81,8 +83,13 @@ namespace Cave
                 position = posToPut;
                 findSeed();
 
-                if (type == 0) { makeBubbleRoom(posToPut, 125, true, false, true, false); }
-                else { makeBubbleRoom(posToPut, 75, false, false, true, false); }
+                if (type == 0) { makeBubbleRoom(posToPut, 125, house.pos.y, false, true, false); }
+                else
+                {
+                    int? minFloor = null;
+                    if (house.traits.isWaterHouse) { minFloor = house.pos.y; }
+                    makeBubbleRoom(posToPut, 75, minFloor, false, true, false);
+                }
                 smoothenTiles();
                 findBorders();
                 smoothenBorders();
@@ -164,43 +171,17 @@ namespace Cave
                 }
                 borders = bordersDict;
             }
-            public virtual void fillTiles()
+            public virtual void fillTiles(bool fillTiles = true, bool fillBorders = true, bool fillEntrances = true, bool fillLadders = true)
             {
-                Chunk chunkToTest;
-                foreach ((int x, int y) chunkPos in house.chunkPresence)
-                {
-                    chunkToTest = house.screen.getChunkFromChunkPos(chunkPos, true, false);
-                    if (chunkToTest.nonReplacableTiles is null && chunkToTest.maturity < 2) { chunkToTest.nonReplacableTiles = new HashSet<(int x, int y)>(); }
-                }
+                house.setupNonReplaceableTilesInChunks();
 
                 HashSet<Chunk> chunkSet = new HashSet<Chunk>();
-                fillTilesHashSet(tiles, chunkSet, false, true, true);
-                fillTilesHashSet(borders, chunkSet, true, true);   // Will put foreground on entrance, but entrances fills it back to air
-                fillTilesHashSet(entrances, chunkSet, false, type > 0, true);    // When the entrance is the entrance to outside, don't fill foreground. Else if room to room entrance, fill foreground (it's in the house)
+                if (fillTiles) { house.fillTilesHashSet(tiles, chunkSet, false, true, true); }
+                if (fillBorders) { house.fillTilesHashSet(borders, chunkSet, true, true); }  // Will put foreground on entrance, but entrances fills it back to air
+                if (fillEntrances) { house.fillTilesHashSet(entrances, chunkSet, false, type > 0, true); }   // When the entrance is the entrance to outside, don't fill foreground. Else if room to room entrance, fill foreground (it's in the house)
+                if (fillLadders && ladderTiles != null) { house.fillTilesHashSet(ladderTiles, chunkSet, null, null, true, (3, 4)); }
 
                 foreach (Chunk chunk in chunkSet) { saveChunk(chunk); }
-            }
-            public void fillTilesHashSet(HashSet<(int x, int y)> setToUse, HashSet<Chunk> saveChunkSet, bool fillTiles = false, bool fillForeground = false, bool fillBackground = false)
-            {
-                Chunk chunkToTest;
-                (int x, int y) posMod;
-                TileTraits airTraits = getTileTraits((0, 0));
-                TileTraits woodTraits = getTileTraits((3, 1));
-
-                foreach ((int x, int y) posToTest in setToUse)
-                {
-                    chunkToTest = house.screen.getChunkFromPixelPos(posToTest, true, false);
-                    saveChunkSet.Add(chunkToTest);
-
-                    posMod = (PosMod(posToTest.x), PosMod(posToTest.y));
-                    chunkToTest.foregroundFillStates[posMod.x, posMod.y] = fillForeground ? woodTraits : airTraits;
-                    chunkToTest.fillStates[posMod.x, posMod.y] = fillTiles ? woodTraits : airTraits;
-                    chunkToTest.backgroundFillStates[posMod.x, posMod.y] = fillBackground ? woodTraits: airTraits;
-
-                    if (chunkToTest.nonReplacableTiles != null) { chunkToTest.nonReplacableTiles.Add((PosMod(posToTest.x), PosMod(posToTest.y))); }
-                    chunkToTest.modificationCount = 1;
-                    chunkToTest.findTileColor(PosMod(posToTest.x), PosMod(posToTest.y));
-                }
             }
             public void addToQueue(List<((int x, int y) position, float cost)> queue, ((int x, int y) position, float cost) valueToAdd)
             {
@@ -266,7 +247,7 @@ namespace Cave
                 }
                 return arrayo;
             }
-            public virtual void makeBubbleRoom((int x, int y) centerPos, int forceSize, bool minFloor, bool failIfNeighborsAir = true, bool failIfLiquid = true, bool failIfSolid = false)
+            public virtual void makeBubbleRoom((int x, int y) centerPos, int forceSize, int? minFloor = null, bool failIfNeighborsAir = true, bool failIfLiquid = true, bool failIfSolid = false)
             {
                 int tileAmount;
                 if (forceSize == 0) { tileAmount = (int)(25 + (seed % 750)); }
@@ -288,7 +269,7 @@ namespace Cave
                     tilesToTest.RemoveAt(0);
 
                     traits = house.screen.getTileContent(currentTile);
-                    if (((minFloor && currentTile.y < centerPos.y) || traits.isLiquid && failIfLiquid) || (traits.isSolid && failIfSolid) || (house.village is null ? house.forbiddenTiles.Contains(currentTile): house.village.forbiddenTiles.Contains(currentTile))) { goto SkipToNextIteration; }
+                    if (((minFloor != null && currentTile.y < minFloor) || traits.isLiquid && failIfLiquid) || (traits.isSolid && failIfSolid) || (house.village is null ? house.forbiddenTiles.Contains(currentTile): house.village.forbiddenTiles.Contains(currentTile))) { goto SkipToNextIteration; }
                     if (failIfNeighborsAir)
                     {
                         foreach ((int x, int y) mod in neighbourArray)
@@ -325,16 +306,18 @@ namespace Cave
             }
             public bool carveEntrance(bool linkToAnotherRoom) // shuffle borders, foreach to find one that has >=2 empty tiles on neighbours, make sure it isn't another house/room that shares the border
             {
+                Room linkedRoom = null;
                 List<(int x, int y)> borderListo = shuffleList(borders.ToList());
                 foreach ((int x, int y) pos in borderListo)
                 {
+                    if (!linkToAnotherRoom && house.traits.isWaterHouse && pos.y >= house.pos.y) { continue; }  // For water houses, only make main entrance from UNDER the house
                     bool airValidated = false;
                     foreach ((int x, int y) mod in neighbourArray) { if (tiles.Contains((pos.x + mod.x, pos.y + mod.y)) && house.screen.getTileContent((pos.x - mod.x, pos.y - mod.y)).isAir) { airValidated = true; break; } }
                     if (!airValidated) { continue; }
                     if (linkToAnotherRoom)
                     {
                         bool isLinked = false;
-                        foreach (Room otherRoom in house.rooms.Values) { if (otherRoom != this && otherRoom.borders.Contains(pos)) { isLinked = true; break; } }
+                        foreach (Room otherRoom in house.rooms.Values) { if (otherRoom != this && otherRoom.borders.Contains(pos)) { isLinked = true; linkedRoom = otherRoom; break; } }
                         if (!isLinked) { continue; }
                         
                     }
@@ -345,10 +328,52 @@ namespace Cave
                     {
                         if (borders.Contains((pos.x + mod.x, pos.y + mod.y)) && !tiles.Contains((pos.x - mod.x, pos.y - mod.y)) && !house.tiles.Contains((pos.x - mod.x, pos.y - mod.y))) { borders.Add((pos.x - mod.x, pos.y - mod.y)); }
                     }
+                    if (linkedRoom != null) { linkedRoom.entrances.Add(pos); }
                     return true;
                 SkipPos:;
                 }
                 return false;
+            }
+            public bool makeInteriorLadder((int x, int y) entrancePos)
+            {
+                (int x, int y) tileToTest;
+                int j = 1;
+                int i = 0;
+                int diagRemovalCount = 0;
+                List<(int x, int y)> ladderList = new List<(int x, int y)>();
+                while (j < 100)
+                {
+                    tileToTest = (entrancePos.x + i, entrancePos.y - j);
+                    if (!tiles.Contains(tileToTest))
+                    {
+                        i++;
+                        tileToTest = (entrancePos.x + i, entrancePos.y - j);
+                        if (!tiles.Contains(tileToTest))
+                        {
+                            i -= 2;
+                            tileToTest = (entrancePos.x + i, entrancePos.y - j);
+                            if (!tiles.Contains(tileToTest)) { break; }
+                        }
+                        diagRemovalCount++;
+                    }
+                    else
+                    {
+                        if (diagRemovalCount > 1) { diagRemovalCount--; while (diagRemovalCount > 0) { diagRemovalCount--; ladderList.RemoveAt(ladderList.Count - 2); } }
+                        diagRemovalCount = 0;
+                    }
+                    ladderList.Add(tileToTest);
+                    j++;
+                }
+                if (j == 1) { return false; }    // If ladder was not done due to any reason (if no tile was filed due to hitting solid)
+                while (diagRemovalCount > 0) { diagRemovalCount--; ladderList.RemoveAt(ladderList.Count - 1); }
+
+                if (ladderTiles is null) { ladderTiles = new HashSet<(int x, int y)>(); }
+                foreach ((int x, int y) pos in ladderList) { ladderTiles.Add(pos); }
+                if (!borders.Contains((entrancePos.x, entrancePos.y - 1)) &&
+                    !(house.tiles.Contains((entrancePos.x - 1, entrancePos.y)) && house.borders.Contains((entrancePos.x - 1, entrancePos.y - 1))) &&
+                    !(house.tiles.Contains((entrancePos.x + 1, entrancePos.y)) && house.borders.Contains((entrancePos.x + 1, entrancePos.y - 1)))) { ladderTiles.Add(entrancePos); }
+
+                return true;
             }
             public ((int x, int y) pos, bool found) findTileOfTypeInRoom((int type, int subType) tileToFind)
             {
@@ -378,12 +403,13 @@ namespace Cave
             public HashSet<(int x, int y)> borders = new HashSet<(int x, int y)>();
             public HashSet<(int x, int y)> entrances = new HashSet<(int x, int y)>();
             public HashSet<(int x, int y)> forbiddenTiles = new HashSet<(int x, int y)>();
+            public HashSet<(int x, int y)> cosmeticTiles = new HashSet<(int x, int y)>();
             public bool containsDebris;
 
             public HashSet<Entity> assignedEntities = new HashSet<Entity>();
             public HashSet<int> outsideEntities = new HashSet<int>();
 
-            public bool inConstruction = false;
+            public bool inConstruction = true;
             public Dictionary<int, Room> rooms = new Dictionary<int, Room>();
 
             public Color displayColor;
@@ -395,16 +421,19 @@ namespace Cave
                 applyTraitsToStructure();
                 if (isErasedFromTheWorld) { return; }
 
-                displayColor = Color.FromArgb(rand.Next(256), rand.Next(256), rand.Next(256));
+                displayColor = Color.FromArgb(100, rand.Next(256), rand.Next(256), rand.Next(256));
 
                 foreach (RoomJson roomJson in houseJson.rooms) { rooms[roomJson.id] = new Room(this, roomJson); }
                 currentRoomId = houseJson.roomId;
+                inConstruction = false;
 
                 foreach (int entityId in houseJson.ent)
                 {
                     if (screen.activeEntities.ContainsKey(entityId)) { addEntityToStructure(screen.activeEntities[entityId]); }
                     else { outsideEntities.Add(id); }
                 }
+
+                cosmeticTiles = arrayToTileHashSet(houseJson.cos);
 
                 updateTiles();
                 if (!isPartOfVillage) { addStructureToTheRightDictInTheScreen(); }
@@ -416,9 +445,7 @@ namespace Cave
                 type = typeToPut;
                 seed = seedToPut;
 
-                (int x, int y)? posToSpawn = findNextHousePosition(screen, posToPut, null);
-                if (posToSpawn is null) { return; }
-                pos = posToSpawn.Value;
+                pos = posToPut;
                 if (!initAndMakeRooms(false)) { return; }
 
                 saveStructure();
@@ -433,6 +460,10 @@ namespace Cave
                 villageId = villageIdToPut;
                 type = typeToPut;
                 seed = village.seed;
+
+                traits = getStructureTraits(type);
+                applyTraitsToStructure();
+                // testStructureVariation();    // Don't test structure variation for houses generated as part of villages ? To prevent mixed normal/piloti houses villages
 
                 initAndMakeRooms(true);
             }
@@ -453,13 +484,19 @@ namespace Cave
             {
                 traits = getStructureTraits(type);
                 applyTraitsToStructure();
+                testStructureVariation();
                 currentRoomId = 0;
-                displayColor = Color.FromArgb(rand.Next(256), rand.Next(256), rand.Next(256));
+                displayColor = Color.FromArgb(100, rand.Next(256), rand.Next(256), rand.Next(256));
+
+                (int x, int y)? posToSpawn = findNextHousePosition(screen, pos, null, traits.isWaterHouse);
+                if (posToSpawn is null) { isToBeDestroyed = true; return false; }
+                pos = posToSpawn.Value;
 
                 Room newRoom = new Room(pos, 0, currentRoomId, this);
                 if (newRoom.isToBeDestroyed) { isToBeDestroyed = true; return false; }
                 currentRoomId++;
 
+                // House validated if the first room is validated
                 if (isPartOfVillage) { village.houses[villageId] = this; village.currentHouseId++; }
 
                 id = currentStructureId;    // id is STRUCTURE id, in the game, roomId is room ID in the VILLAGE. BC Houses are both structures, and parts of villages
@@ -497,9 +534,163 @@ namespace Cave
                     if (isPartOfVillage) { village.updateTiles(); }
                 }
 
+                foreach (Room room in rooms.Values) { foreach ((int x, int y) pos in room.entrances) { room.makeInteriorLadder(pos); } }
+                foreach (Room room in rooms.Values) { room.fillTiles(false, false, false, true); }
+                if (traits.isWaterHouse) { makePilotis(); }
+                makeExteriorLadder();
+
+                inConstruction = false;
+                updateTiles();
+                if (isPartOfVillage) { village.updateTiles(); }
+
                 return true;
             }
 
+            public bool makeExteriorLadder()
+            {
+                (int x, int y) entrancePos = rooms[0].entrances.First();
+                (int x, int y) tileToTest;
+                int j = 1;
+                int i = 0;
+                int diagRemovalCount = 0;
+                bool tileUnderSolid;
+                List<(int x, int y)> ladderList = new List<(int x, int y)>();
+                HashSet<(int x, int y)> tileSetToUse = village is null ? tiles : village.tiles;
+                HashSet<(int x, int y)> borderSetToUse = village is null ? borders : village.borders;
+                while (j < 100)
+                {
+                    tileToTest = (entrancePos.x + i, entrancePos.y - j);
+                    tileUnderSolid = screen.getTileContent(tileToTest).isSolid;
+                    if (tileUnderSolid || tileSetToUse.Contains(tileToTest))    // Needs to check if house/village doesn't contain the tiles to prevent it from accidentally entering a house lol.
+                    {
+                        if (tileUnderSolid && !borderSetToUse.Contains(tileToTest)) { break; }  // If it hit a solid tile not part of the house/village, break. Needed ONLY here, not for diags (else it'd cancel without hitting the ground).
+                        i++;
+                        tileToTest = (entrancePos.x + i, entrancePos.y - j);
+                        if (screen.getTileContent(tileToTest).isSolid || tileSetToUse.Contains(tileToTest))
+                        {
+                            i -= 2;
+                            tileToTest = (entrancePos.x + i, entrancePos.y - j);
+                            if (screen.getTileContent(tileToTest).isSolid || tileSetToUse.Contains(tileToTest)) { break; }
+                        }
+                        diagRemovalCount++;
+                    }
+                    else
+                    {
+                        if (diagRemovalCount > 1) { diagRemovalCount--; while (diagRemovalCount > 0) { diagRemovalCount--; ladderList.RemoveAt(ladderList.Count - 2); } }
+                        diagRemovalCount = 0;
+                    }
+                    ladderList.Add(tileToTest);
+                    j++;
+                }
+                if (j == 1) { return false; }    // If ladder was not done due to any reason (if no tile was filed due to hitting solid)
+                while (diagRemovalCount > 0) { diagRemovalCount--; ladderList.RemoveAt(ladderList.Count - 1); }
+
+                if (!borders.Contains((entrancePos.x, entrancePos.y - 1)) &&
+                    !(tiles.Contains((entrancePos.x - 1, entrancePos.y)) && borders.Contains((entrancePos.x - 1, entrancePos.y - 1))) &&
+                    !(tiles.Contains((entrancePos.x + 1, entrancePos.y)) && borders.Contains((entrancePos.x + 1, entrancePos.y - 1)))) { ladderList.Add(entrancePos); }
+
+                setupNonReplaceableTilesInChunks();
+                HashSet<Chunk> chunkSet = new HashSet<Chunk>();
+                fillTilesHashSet(ladderList.ToHashSet(), chunkSet, null, null, true, (3, 4));
+                foreach (Chunk chunk in chunkSet) { saveChunk(chunk); }
+
+                foreach ((int x, int y) pos in ladderList) { cosmeticTiles.Add(pos); }
+                return true;
+            }
+            public void makePilotis()
+            {
+                Dictionary<int, List<(int x, int y)>> dicto = new Dictionary<int, List<(int x, int y)>>();
+                foreach ((int x, int y) pos in borders) { addToDictOfLists(dicto, (pos.x, pos)); }
+                (int x, int y) lowest = getRandomValue(dicto)[0];
+                int leftX = lowest.x;
+                int rightX = leftX;
+                (int x, int y) current;
+                foreach (List<(int x, int y)> list in dicto.Values)
+                {
+                    lowest = list[0];
+                    if (lowest.x < leftX) { leftX = lowest.x; }
+                    else if (lowest.x > rightX) { rightX = lowest.x; }
+                    while (list.Count > 1)
+                    {
+                        current = list[1];
+                        if (current.y < lowest.y) { list.RemoveAt(0); lowest = current; }
+                        else { list.RemoveAt(1); }
+                    }
+                }
+                foreach ((int x, int y) entrance in entrances)  // Prevent positions near the entrance from being selected (there's a ladder)
+                {
+                    if (dicto.ContainsKey(entrance.x - 1)) { dicto.Remove(entrance.x - 1); }
+                    if (dicto.ContainsKey(entrance.x)) { dicto.Remove(entrance.x); }
+                    if (dicto.ContainsKey(entrance.x + 1)) { dicto.Remove(entrance.x + 1); }
+                }
+
+                int amountOfPilotis = 3 + (int)(rooms.Count * (0.5f + (float)rand.NextDouble())) + Max(0, rand.Next(4) - 1);
+                int leftestX = rightX;
+                int rightestX = leftX;
+                for (int i = 0; i < amountOfPilotis; i++)
+                {
+                    if (dicto.Count == 0) { break; }
+                    (int x, int y) borderPos = getRandomValue(dicto)[0];
+                    dicto.Remove(borderPos.x);
+                    if (!tryMakeOnePiloti(borderPos, ref leftestX, ref rightestX)) { i--; } // If it fail, don't deduce failed piloti from count
+                    else { dicto.Remove(borderPos.x - 1); dicto.Remove(borderPos.x + 1); }  // Prevent other pilotis from spawning right around the new one (it ugly)
+                }
+
+                if (leftestX  > leftX  + 2) { for (int k = 2; k >= 0; k--) { if (dicto.ContainsKey(leftX + k) && tryMakeOnePiloti(dicto[leftX  + k][0], ref leftestX, ref rightestX)) { break; } } }
+                if (rightestX < rightX - 2) { for (int k = 2; k >= 0; k--) { if (dicto.ContainsKey(rightX - k) && tryMakeOnePiloti(dicto[rightX - k][0], ref leftestX, ref rightestX)) { break; } } }
+
+                setupNonReplaceableTilesInChunks();
+                HashSet<Chunk> chunkSet = new HashSet<Chunk>();
+                fillTilesHashSet(cosmeticTiles, chunkSet, null, null, true, traits.pilotiType);
+                foreach (Chunk chunk in chunkSet) { saveChunk(chunk); }
+            }
+            public bool tryMakeOnePiloti((int x, int y) borderPos, ref int leftestX, ref int rightestX)
+            {
+                (int x, int y) tileToTest;
+                int j = 1;
+                while (j < 100)
+                {
+                    tileToTest = (borderPos.x, borderPos.y - j);
+                    if (screen.getTileContent(tileToTest).isSolid || (village != null && village.tiles.Contains(tileToTest))) { break; }
+                    cosmeticTiles.Add(tileToTest);
+                    j++;
+                }
+                if (j == 1) { return false; }    // If piloti was not done due to any reason (if no tile was filed due to hitting solid)
+                leftestX = Min(leftestX, borderPos.x);
+                rightestX = Max(rightestX, borderPos.x);
+                return true;
+            }
+            public void fillTilesHashSet(HashSet<(int x, int y)> setToUse, HashSet<Chunk> saveChunkSet, bool? fillTiles = false, bool? fillForeground = false, bool? fillBackground = false, (int type, int subType)? forceType = null)
+            {
+                Chunk chunkToTest;
+                (int x, int y) posMod;
+                TileTraits airTraits = getTileTraits((0, 0));
+                TileTraits solidTraits = getTileTraits(forceType ?? getFillType());
+
+                foreach ((int x, int y) posToTest in setToUse)
+                {
+                    chunkToTest = screen.getChunkFromPixelPos(posToTest, true, false);
+                    saveChunkSet.Add(chunkToTest);
+
+                    posMod = (PosMod(posToTest.x), PosMod(posToTest.y));    // Man this shit under is so ugly it becomes beautiful
+                    if (fillForeground != null) { chunkToTest.foregroundFillStates[posMod.x, posMod.y] = fillForeground.Value ? solidTraits : airTraits; }
+                    if (fillTiles      != null) { chunkToTest.          fillStates[posMod.x, posMod.y] = fillTiles     .Value ? solidTraits : airTraits; }
+                    if (fillBackground != null) { chunkToTest.backgroundFillStates[posMod.x, posMod.y] = fillBackground.Value ? solidTraits : airTraits; }
+
+                    if (chunkToTest.nonReplacableTiles != null) { chunkToTest.nonReplacableTiles.Add((PosMod(posToTest.x), PosMod(posToTest.y))); }
+                    chunkToTest.modificationCount = 1;
+                    chunkToTest.findTileColor(PosMod(posToTest.x), PosMod(posToTest.y));
+                }
+            }
+            public void setupNonReplaceableTilesInChunks()
+            {
+                Chunk chunkToTest;
+                foreach ((int x, int y) chunkPos in chunkPresence)
+                {
+                    chunkToTest = screen.getChunkFromChunkPos(chunkPos, true, false);
+                    if (chunkToTest.nonReplacableTiles is null && chunkToTest.maturity < 2) { chunkToTest.nonReplacableTiles = new HashSet<(int x, int y)>(); }
+                }
+            }
             public virtual void removeEntity(Entity entity)
             {
                 assignedEntities.Remove(entity);
@@ -512,33 +703,42 @@ namespace Cave
                 tiles = new HashSet<(int x, int y)>();
                 borders = new HashSet<(int x, int y)>();
                 entrances = new HashSet<(int x, int y)>();
+                forbiddenTiles = new HashSet<(int x, int y)>();
                 foreach (Room room in rooms.Values)
                 {
-                    foreach ((int x, int y) tile in room.tiles)
+                    foreach ((int x, int y) tile in room.tiles) { tiles.Add(tile); }
+                    foreach ((int x, int y) tile in room.borders) { borders.Add(tile); }
+                    foreach ((int x, int y) tile in room.entrances) { entrances.Add(tile); }
+                }
+
+                foreach ((int x, int y) tile in tiles) { forbiddenTiles.Add(tile); chunkPresence.Add(ChunkIdx(tile.x, tile.y)); }
+                foreach ((int x, int y) tile in borders)
+                {
+                    forbiddenTiles.Add(tile);
+                    chunkPresence.Add(ChunkIdx(tile.x, tile.y));
+                    if (inConstruction || !traits.isWaterHouse) { continue; }
+                    for (int i = -2; i <= 2; i+=4)
                     {
-                        tiles.Add(tile);
-                        forbiddenTiles.Add(tile);
-                        chunkPresence.Add(ChunkIdx(tile.x, tile.y));
-                    }
-                    foreach ((int x, int y) tile in room.borders)
-                    {
-                        borders.Add(tile);
-                        forbiddenTiles.Add(tile);
-                        chunkPresence.Add(ChunkIdx(tile.x, tile.y));
-                    }
-                    foreach ((int x, int y) tile in room.entrances)
-                    {
-                        entrances.Add(tile);
-                        chunkPresence.Add(ChunkIdx(tile.x, tile.y));
-                        for (int i = -3; i <= 3; i++)
+                        for (int j = -3; j <= 3; j++)
                         {
-                            for (int j = -3; j <= 3; j++)
-                            {
-                                forbiddenTiles.Add((tile.x + i, tile.y + j));
-                            }
+                            forbiddenTiles.Add((tile.x + i, tile.y + j));
                         }
                     }
                 }
+                foreach ((int x, int y) tile in entrances)
+                {
+                    forbiddenTiles.Add(tile);
+                    chunkPresence.Add(ChunkIdx(tile.x, tile.y));
+                    for (int i = -3; i <= 3; i++)
+                    {
+                        for (int j = -3; j <= 3; j++)
+                        {
+                            forbiddenTiles.Add((tile.x + i, tile.y + j));
+                        }
+                    }
+                }
+                foreach ((int x, int y) tile in cosmeticTiles) { forbiddenTiles.Add(tile); chunkPresence.Add(ChunkIdx(tile.x, tile.y)); }
+                
                 foreach ((int x, int y) poso in chunkPresence) { megaChunkPresence.Add(MegaChunkIdxFromChunkPos(poso)); }
             }
             public ((int x, int y) pos, bool found) findTileOfType((int type, int subType) tileToFind)
@@ -604,8 +804,9 @@ namespace Cave
                 type = typeToPut;
                 traits = getStructureTraits(type);
                 applyTraitsToStructure();
+                testStructureVariation();
 
-                spawnHouses();
+                if (!spawnHouses()) { return; }
                 updateTiles();
 
                 id = currentStructureId;
@@ -628,7 +829,7 @@ namespace Cave
             public override int setClassTypeInJson() { return 2; }
             public override Village getItselfAsVillage() { return this; } // not perfect but ehhhhh... for debug
 
-            public void spawnHouses()
+            public bool spawnHouses()
             {
                 int amountToSpawn = 2 + rand.Next(12) + rand.Next(13);
                 (int x, int y)? posToSpawn;
@@ -636,8 +837,10 @@ namespace Cave
                 {
                     posToSpawn = findNextHousePosition(screen, pos, this);
                     if (posToSpawn == null) { continue; }
-                    House newHouse = new House(this, posToSpawn.Value, currentHouseId, (6, 0, 0));
+                    House newHouse = new House(this, posToSpawn.Value, currentHouseId, traits.houseType ?? (6, 0, 0));
                 }
+                if (houses.Count == 0) { isErasedFromTheWorld = true; return false; }
+                return true;
             }
             public void updateTiles()
             {
@@ -660,12 +863,13 @@ namespace Cave
             }
         }
 
-        public static (int x, int y)? findNextHousePosition(Screens.Screen screen, (int x, int y) startPos, Village village)
+        public static (int x, int y)? findNextHousePosition(Screens.Screen screen, (int x, int y) startPos, Village village, bool isWaterHouse = false)
         {
             (int x, int y) posToTest = startPos;
             TileTraits tileTraits = screen.getTileContent(posToTest);   // these values are just there as placeholder because linter shitty poop
             int count = 0;
         tryAgain:;
+
             while (count < 50)
             {
                 count++;
@@ -682,13 +886,18 @@ namespace Cave
             {
                 posUnder = (posToTest.x, posToTest.y - 1);
                 tileTraits = screen.getTileContent(posUnder);
-                if (tileTraits.isLiquid) { goto tryAgain; }
-                if (tileTraits.isSolid) { goto solidFound; }
+                if (tileTraits.isLiquid)
+                {
+                    if (isWaterHouse) { goto tileNeededFound; }
+                    else { goto tryAgain; }
+                }
+                if (tileTraits.isSolid) { goto tileNeededFound; }
                 posToTest = posUnder;
                 count2++;
             }
             return null;
-        solidFound:;
+        tileNeededFound:;
+
             if (village != null && village.borders.Contains(posUnder)) { goto tryAgain; }
             (int x, int y) posToKeep = posToTest;
             posToTest = (posToTest.x, posToTest.y + count2);
@@ -698,8 +907,42 @@ namespace Cave
                 posToTest = (posToTest.x, posToTest.y + 1);
                 count2++;
             }
+
+            if (isWaterHouse)
+            {
+                // Verify that the liquid pool is big enough
+                bool failedOnce = false;
+            testPoolAgain:;
+                int xL = posToKeep.x;
+                int xR = posToKeep.x;
+                int yToTest = posToKeep.y - 1;
+
+                int radius = 12;
+                for (int i = 0; i < radius; i++)
+                {
+                    xL--;
+                    xR++;
+                    if (!screen.getTileContent((xL, yToTest)).isLiquid)
+                    {
+                        if (failedOnce) { goto tryAgain; }
+                        posToKeep = (posToKeep.x + (radius - i), posToKeep.y);
+                        failedOnce = true;
+                        goto testPoolAgain;
+                    }
+                    if (!screen.getTileContent((xR, yToTest)).isLiquid)
+                    {
+                        if (failedOnce) { goto tryAgain; }
+                        posToKeep = (posToKeep.x - (radius - i), posToKeep.y);
+                        failedOnce = true;
+                        goto testPoolAgain;
+                    }
+                }
+
+                // Rise above liquid level
+                posToKeep = (posToKeep.x, posToKeep.y + 3 + rand.Next(3));
+            }
+
             return posToKeep;
-            // find house by bordel, maisons mitoyennes etc etc
         }
     }
 }

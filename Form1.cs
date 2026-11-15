@@ -139,6 +139,7 @@ namespace Cave
             // ENTITIES KEEP OF FUCKING DESPAWNING
             // Dynamic structure loading is buggy as and does not load nests in succession anymore ???
             // Rarely nonReplacableTiles doesn't work and a house has sand instead for some reason
+            // When a dynamic structure does not contain any chunk in chunkPresence it cannot get unloaded ?? Memory leak wtf (idk what it means)
 
             // - - - Cool Ideas For Later ! - - -
             // make global using thing because it's RAD... IT DOES NOT FUCKING WORK because not right version guhhh
@@ -170,6 +171,7 @@ namespace Cave
             // Lorax and lorax trees. Lorax dimension. With oncelers cutting them lmfao.
             // When visiting Candimension, it starts a decaying of it with mold ? Or when exiting, everything sweet starts decaying back ?
             // After being picked up in living dimension, flesh becomes deadFlesh after some time ? Can build out of it, does not rot ? Or maybe carnals can do smth in particular, keep it alive, idk.
+            // Sometimes, SALIVA lakes spawn in living dimension, with TEETH growing (?) inside the lake. Or maybe they grow around it too idk (tile needed close)
 
             // Biome shit
             // Sometimes Lava lakes in obsidian biomes, but rare -> player can still die if not careful
@@ -1097,6 +1099,13 @@ namespace Cave
         {
             if ( dicto.ContainsKey(tupel.key)) { dicto[tupel.key].Add(tupel.value); }
             else { dicto[tupel.key] = new List<K> { tupel.value }; }
+
+            return dicto;
+        }
+        public static Dictionary<T, HashSet<K>> addToDictOfHashSets<T, K>(Dictionary<T, HashSet<K>> dicto, (T key, K value) tupel)
+        {
+            if (dicto.ContainsKey(tupel.key)) { dicto[tupel.key].Add(tupel.value); }
+            else { dicto[tupel.key] = new HashSet<K> { tupel.value }; }
 
             return dicto;
         }

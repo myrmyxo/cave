@@ -49,6 +49,8 @@ namespace Cave
             { -5, 5 },      // honey
             { -6, 3 },      // blood
             { -7, 999999 }, // acid (cannot cross)
+            { -8, 10 },     // slime
+            { -9, 5 },      // liquid caramel
         };
     }
     public class Entities
@@ -300,7 +302,8 @@ namespace Cave
                 TileTraits traits = screen.getChunkFromPixelPos(location).fillStates[PosMod(location.x), PosMod(location.y)];
                 if (!traits.isSolid)
                 {
-                    costOfTiles[location] = costDict[traits.type.type];
+                    if (!costDict.ContainsKey(traits.type.type)) { return 999999; }
+                    else { costOfTiles[location] = costDict[traits.type.type]; }
                     return costOfTiles[location];
                 }
                 costOfTiles[location] = 1000000;
