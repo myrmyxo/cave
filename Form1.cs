@@ -172,6 +172,8 @@ namespace Cave
             // When visiting Candimension, it starts a decaying of it with mold ? Or when exiting, everything sweet starts decaying back ?
             // After being picked up in living dimension, flesh becomes deadFlesh after some time ? Can build out of it, does not rot ? Or maybe carnals can do smth in particular, keep it alive, idk.
             // Sometimes, SALIVA lakes spawn in living dimension, with TEETH growing (?) inside the lake. Or maybe they grow around it too idk (tile needed close)
+            // Have players draw maps ???
+            // When night and day are added, have different shit happening depending on dimensions. And each one has a unique period where it becomes uniquely pretty with a unique phenomenon ? Maybe some have 3-4 different periods instead of day/night
 
             // Biome shit
             // Sometimes Lava lakes in obsidian biomes, but rare -> player can still die if not careful
@@ -241,6 +243,7 @@ namespace Cave
             // Pachypodium mikea and Pachypodium namaquanum in desert
             // Giant Hogweed
             // Heart trees. Like their leaves their heart
+            // Mongongo nuts in namibia inspired desert !!
 
             // Lore ideas shit !
             // Carnals and Skeletals in the living dimension are at war. However, due to being made of flesh, only carnals can reproduce. So they end up killing all skeletals.

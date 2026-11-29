@@ -210,8 +210,8 @@ namespace Cave
             {
                 if (isDynamic)
                 {
-                    foreach ((int, int) chunkPos in chunkPresence) { screen.getChunkFromChunkPos(chunkPos, false); }
                     screen.dynamicStructures[id] = this;
+                    foreach ((int, int) chunkPos in chunkPresence) { screen.getChunkFromChunkPos(chunkPos, false); }
                     isImmuneToUnloading = false;
                 }
                 else { screen.inertStructures[id] = this; }
@@ -573,6 +573,7 @@ namespace Cave
             {
                 return; // lol
             }
+            public virtual void removeReferenceFromAllEntitiesDueToUnloading() { return; }  // not perfect but ehhhhh...
             public virtual Nest getItselfAsNest() { return null; }          // not perfect but ehhhhh... for debug
             public virtual Village getItselfAsVillage() { return null; }    // not perfect but ehhhhh... for debug
             public virtual House getItselfAsHouse() { return null; }        // not perfect but ehhhhh... for debug

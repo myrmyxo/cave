@@ -558,8 +558,14 @@ namespace Cave
                     Sprites.drawSpriteOnCanvas(overlayBitmap, entitySprites[targetEntity.traits.type].bitmap, (40, 60), 4, true);
                     drawString(overlayBitmap, "Name : " + targetEntity.traits.name, (90, 40), 1, true);
                     drawString(overlayBitmap, "HP : " + targetEntity.hp.ToString(), (90, 52), 1, true);
-                    drawString(overlayBitmap, "Food : " + targetEntity.food.ToString(), (90, 64), 1, true);
-                    drawString(overlayBitmap, "ID : " + targetEntity.id, (90, 76), 1, true);
+                    if (debugMode)
+                    {
+                        drawString(overlayBitmap, "Food : " + targetEntity.food.ToString(), (90, 64), 1, true);
+                        drawString(overlayBitmap, "ID : " + targetEntity.id, (90, 76), 1, true);
+                        drawString(overlayBitmap, "Home ID : " + targetEntity.homeId, (90, 88), 1, true);
+                        drawString(overlayBitmap, "Village ID : " + targetEntity.villageId, (90, 100), 1, true);;
+                        drawString(overlayBitmap, "Home : " + (targetEntity.home is null ? "Homeless :(" : targetEntity.home.traits.name + " ID " + targetEntity.home.id.ToString() + (targetEntity.home.village is null ? "" : ", " + targetEntity.home.village.traits.name + " ID " + targetEntity.home.village.id.ToString())), (90, 112), 1, true);
+                    }
                 }
                 else
                 {
@@ -888,8 +894,17 @@ namespace Cave
             }
             public void addRemoveEntities()
             {
-                foreach (Entity entity in entitiesToRemove.Values) { activeEntities.Remove(entity.id); getChunkFromPixelPos((entity.posX, entity.posY)).entityList.Remove(entity); }
-                foreach (Entity entity in entitiesToAdd.Values) { activeEntities[entity.id] = entity; }
+                foreach (Entity entity in entitiesToRemove.Values)
+                {
+                    activeEntities.Remove(entity.id);
+                    if (entity.home != null) { entity.home.setEntityAsOutside(entity); }
+                    getChunkFromPixelPos((entity.posX, entity.posY)).entityList.Remove(entity);
+                }
+                foreach (Entity entity in entitiesToAdd.Values)
+                {
+                    activeEntities[entity.id] = entity;
+                    entity.testOrphanage();
+                }
                 entitiesToRemove = new Dictionary<int, Entity>();
                 entitiesToAdd = new Dictionary<int, Entity>();
             }

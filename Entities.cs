@@ -136,6 +136,7 @@ namespace Cave
 
             public House home = null;
             public int homeId = -1;
+            public int villageId = -1;
             public Entity() { }
             public Entity(Screens.Screen screenToPut, EntityJson entityJson)
             {
@@ -150,7 +151,7 @@ namespace Cave
                 seed = entityJson.seed; ;
                 id = entityJson.id;
                 homeId = entityJson.hId;
-                testOrphanage();
+                villageId = entityJson.vId;
                 (Dictionary<(int index, int subType, int typeOfElement), int>, List<(int index, int subType, int typeOfElement)>) returnTuple = arrayToInventory(entityJson.inv);
                 inventoryQuantities = returnTuple.Item1;
                 inventoryElements = returnTuple.Item2;
@@ -163,6 +164,7 @@ namespace Cave
                 state = entityJson.state;
                 birthBiome = entityJson.bB;
                 transformEntity(entityJson.type, false); // false to not reinitialize hp
+                testOrphanage();
             }
             public Entity(Chunk chunk, (int x, int y) posToPut, (int type, int subType) typeToPut)
             {
@@ -203,11 +205,9 @@ namespace Cave
             }
             public void testOrphanage()
             {
-                if (homeId == -1 || home != null) { return; }
-                if (screen.dynamicStructures.ContainsKey(homeId))
-                {
-                    screen.dynamicStructures[homeId].addEntityToStructure(this);
-                }
+                if (home != null) { return; }
+                if (villageId != -1) { if (screen.dynamicStructures.ContainsKey(villageId)) { screen.dynamicStructures[villageId].addEntityToStructure(this); } }
+                else if (homeId != -1) { if (screen.dynamicStructures.ContainsKey(homeId)) { screen.dynamicStructures[homeId].addEntityToStructure(this); } }
             }
             public Color findColor()
             {
@@ -653,8 +653,10 @@ namespace Cave
             {
                 speedX = Clamp(-clampY, speedY, clampY);
             }
-            public void followComplexPath()
+            public void followComplexPath((float baseValue, float stuckValue) abandonChance)
             {
+                if (rand.NextDouble() < ((speedX == speedY && speedX == 0) ? abandonChance.stuckValue : abandonChance.baseValue)) { deleteFollowedPath(); return; }
+
                 // if following path
                 float realDiffX;
                 float realDiffY;
@@ -667,7 +669,7 @@ namespace Cave
                         simplifiedPathToTarget.RemoveAt(0);
                         if (simplifiedPathToTarget.Count == 0)
                         {
-                            pathToTarget = new List<(int x, int y)>();
+                            deleteFollowedPath();
                             break;
                         }
                         realDiffX = simplifiedPathToTarget[0].x + 0.5f - realPosX;
@@ -693,9 +695,7 @@ namespace Cave
                             targetPos = (targetEntity.posX, targetEntity.posY);
                             if (!pathfindToLocation(targetPos))
                             {
-                                targetEntity = null;
-                                pathToTarget = new List<(int x, int y)>();
-                                simplifiedPathToTarget = new List<(int x, int y)>();
+                                deleteFollowedPath();
                                 state = 0;
                             }
                             return;
@@ -705,7 +705,7 @@ namespace Cave
                     state -= 10000; // go to corresponding state, easier to to +3 lol (wait what no??)
                     speedX = 0;
                     speedY = 0;
-                    isCurrentlyMovingTowardsTarget = false;
+                    deleteFollowedPath();
                     //goto AfterTest; // makes so it digs next frame, idk if to change idk
                 }
                 else
@@ -720,15 +720,15 @@ namespace Cave
                     if (rand.Next(2500) == 0) { state = 0; }
                 }
             }
-            public void moveTowardsTargetPos(float abandonChance)
+            public void moveTowardsTargetPos((float baseValue, float stuckValue) abandonChance)
             {
-                if (rand.NextDouble() < abandonChance * ((speedX == speedY && speedX == 0) ? 25 : 1)) { isCurrentlyMovingTowardsTarget = false; return; }
+                if (rand.NextDouble() < ((speedX == speedY && speedX == 0) ? abandonChance.stuckValue : abandonChance.baseValue)) { deleteFollowedPath(); return; }
 
                 // if following path
                 float realDiffX = targetPos.x + 0.5f - realPosX;
                 float realDiffY = targetPos.y + 0.5f - realPosY;
 
-                if (manhattanDistance(targetPos, (posX, posY)) <= 1) { isCurrentlyMovingTowardsTarget = false; return; }
+                if (manhattanDistance(targetPos, (posX, posY)) <= 1) { deleteFollowedPath(); return; }
                 else
                 {
                     if (Abs(realDiffX) < 0.25f) { speedX = Sign(speedX) * Max(Abs(speedX) - 0.55f, 0); }
@@ -741,12 +741,18 @@ namespace Cave
                     if (rand.Next(2500) == 0) { state = 0; }
                 }
             }
+            public void deleteFollowedPath()
+            {
+                targetEntity = null;
+                isCurrentlyMovingTowardsTarget = false;
+                pathToTarget = new List<(int x, int y)>();
+                simplifiedPathToTarget = new List<(int x, int y)>();
+            }
             public void moveHornet()
             {
                 Nest nest = null;
                 if (home is Nest) { nest = (Nest)home; }
 
-                testOrphanage();
                 if (type.subType == 0)
                 {
                     if (timeElapsed - timeAtBirth > 30)
@@ -866,7 +872,7 @@ namespace Cave
                 }
                 else if (state >= 10000) // moving in the air towards direction
                 {
-                    followComplexPath();
+                    followComplexPath((0.0001f, 0.01f));
                 }
                 else if (state == 5 || state == 6) // preparing to dig plant OR terrain
                 {
@@ -1025,7 +1031,20 @@ namespace Cave
                 {
                     if (traits.inAirBehavior > 0)  // if flying
                     {
-                        if (traits.inAirBehavior == 1)
+                        bool homeStuff = false;
+                        if (home != null)
+                        {
+                            homeStuff = true;
+                            if (isCurrentlyMovingTowardsTarget)
+                            {
+                                if (simplifiedPathToTarget.Count > 0) { followComplexPath((0.0001f, 0.01f)); }
+                                else { moveTowardsTargetPos((0.0001f, 0.01f)); }
+                            }
+                            else if (rand.Next(1000) < manhattanDistance((posX, posY), home.pos) - traits.goHomeDistance) { pathfindTowardsHome(home); }
+                            else { homeStuff = false; }
+                        }
+                        if (homeStuff) { }
+                        else if (traits.inAirBehavior == 1)
                         {
                             if (type.type != 3) { changeSpeedRandom(0.5f); }
                         }
@@ -1033,8 +1052,8 @@ namespace Cave
                         {
                             if (isCurrentlyMovingTowardsTarget)
                             {
-                                if (simplifiedPathToTarget.Count > 0) { followComplexPath(); }
-                                else { moveTowardsTargetPos(0.01f); }
+                                if (simplifiedPathToTarget.Count > 0) { followComplexPath((0.0001f, 0.01f)); }
+                                else { moveTowardsTargetPos((0.0001f, 0.01f)); }
                             }
                             else if (rand.NextDouble() < traits.movementChance)
                             {
@@ -1082,6 +1101,14 @@ namespace Cave
             public (int x, int y) findRandomDestinationFromCurrentPos(int distance)
             {
                 return (posX + rand.Next(distance * 2 + 1) - distance, posY + rand.Next(distance * 2 + 1) - distance);
+            }
+            public void pathfindTowardsHome(House home)
+            {
+                if (pathfindToLocation(home.pos))
+                {
+                    targetPos = homePosition;
+                    speedX = 0.0001f; speedY = 0.0002f; // For abandon chance when entity is stuck ! ! !! important
+                }
             }
             public void pathfindHome()
             {
@@ -1190,11 +1217,11 @@ namespace Cave
                     if (length > 0) { entityDrop = (entityDrop.element, length); }
                     entityToGive.addElementToInventory(entityDrop.element, entityDrop.count);
                 }
-                if (home != null) { home.removeEntity(this); }
-                else if (homeId != -1)
+                if (home != null) { home.removeEntityFromHouse(this); }
+                else if (homeId != -1 || villageId != -1)
                 {
-                    if(screen.dynamicStructures.ContainsKey(homeId)) { screen.dynamicStructures[homeId].addEntityToStructure(this); }
-                    home.removeEntity(this);
+                    testOrphanage();
+                    if (home != null) { home.removeEntityFromHouse(this); }
                 }
                 screen.entitiesToRemove[id] = this;
             }

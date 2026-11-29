@@ -416,7 +416,7 @@ namespace Cave
                 foreach (int entityId in nestJson.ent)
                 {
                     if (screen.activeEntities.ContainsKey(entityId)) { addEntityToStructure(screen.activeEntities[entityId]); }
-                    else { outsideEntities.Add(id); }
+                    else { outsideEntities.Add(entityId); }
                 }
                 updateTiles();
                 updateDropPositions();
@@ -445,19 +445,21 @@ namespace Cave
                 }
                 else { isErasedFromTheWorld = true; return; }
 
+                id = currentStructureId;
+                currentStructureId++;
+
                 for (int i = 0; i < 5; i++)
                 {
                     Entity hornet = new Entity(screen, posToPut, (3, 3));
                     screen.entitiesToAdd[hornet.id] = hornet;
                     addEntityToStructure(hornet);
+                    saveEntity(hornet);
                 }
                 updateTiles();
                 updateDropPositions();
                 updateDigErrands();
                 decideForBabies();
 
-                id = currentStructureId;
-                currentStructureId++;
                 saveStructure();
                 addToMegaChunks();
                 addStructureToTheRightDictInTheScreen();
@@ -474,25 +476,28 @@ namespace Cave
                 using (JsonWriter writer = new JsonTextWriter(sw)) { serializer.Serialize(writer, nestJson); }
             }
             public override int setClassTypeInJson() { return 1; }
+            public override Nest getItselfAsNest() { return this; } // not perfect but ehhhhh... for debug
             public override void addEntityToStructure(Entity entity)
             {
+                assignedEntities.Add(entity);
                 if (entity.type.type == 3) { adults.Add(entity); }
                 else { larvae.Add(entity); }
                 if (outsideEntities.Contains(entity.id)) { outsideEntities.Remove(entity.id); }
-                setNestAsEntitysNest(entity);
+                setHouseAsEntitysHouse(entity);
             }
-            public override Nest getItselfAsNest() { return this; } // not perfect but ehhhhh... for debug
-            public void setNestAsEntitysNest(Entity entity)
-            {
-                entity.home = this;
-                entity.homeId = id;
-            }
-            public override void removeEntity(Entity entity)
+            public override void removeEntityFromHouse(Entity entity)
             {
                 assignedEntities.Remove(entity);
                 adults.Remove(entity);
                 larvae.Remove(entity);
                 outsideEntities.Remove(entity.id);
+            }
+            public override void setEntityAsOutside(Entity entity)
+            {
+                assignedEntities.Remove(entity);
+                adults.Remove(entity);
+                larvae.Remove(entity);
+                outsideEntities.Add(entity.id);
             }
             public void addRoom(NestRoom room, bool fillTiles)
             {

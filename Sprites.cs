@@ -55,9 +55,9 @@ namespace Cave
         public static Dictionary<string, OneSprite> letterUpSprites;
         public static Dictionary<string, OneSprite> letterLowSprites;
         public static Dictionary<int, OneSprite> arrowSprites;
-        public static Dictionary<int, OneSprite> operationSignSprites;
+        public static Dictionary<string, OneSprite> operationSignSprites;
         public static Dictionary<string, OneSprite> symbolsSprites;
-        public static Dictionary<string, OneSprite> letterAllSprites;
+        public static Dictionary<string, OneSprite> allCharacterSprites;
         public static OneSprite overlayBackground;
         public static OneSprite errorSprite;
         public static OneSprite cursorSprite;
@@ -354,19 +354,20 @@ namespace Cave
             symbolsSprites = new Dictionary<string, OneSprite>();
             for (int i = 0; i < symbolsBitmapArray.Length; i++) { symbolsSprites.Add(" !?.…,;:'-—_()[]{}<>/\\*&#%°"[i].ToString(), new OneSprite(symbolsBitmapArray[i])); }
 
-            letterAllSprites = new Dictionary<string, OneSprite>();
-            foreach (int key in numberSprites.Keys) { letterAllSprites[key.ToString()] = numberSprites[key]; }
-            foreach (string key in letterUpSprites.Keys) { letterAllSprites[key] = letterUpSprites[key]; }
-            foreach (string key in letterLowSprites.Keys) { letterAllSprites[key] = letterLowSprites[key]; }
-            foreach (char key in " !?.…,;:'-—_()[]{}<>/\\*&#%°") { letterAllSprites[key.ToString()] = symbolsSprites[key.ToString()]; }
+            Bitmap[] operationSignBitmapArray = slice(operationSignsSprite.bitmap, 6, 1);
+            operationSignSprites = new Dictionary<string, OneSprite>();
+            for (int i = 0; i < operationSignBitmapArray.Length; i++) { operationSignSprites.Add("+-×÷/%"[i].ToString(), new OneSprite(operationSignBitmapArray[i])); }
 
             Bitmap[] arrowBitmapArray = slice(arrowsSprite.bitmap, 4, 1);
             arrowSprites = new Dictionary<int, OneSprite>();
             for (int i = 0; i < arrowBitmapArray.Length; i++) { arrowSprites.Add(i, new OneSprite(arrowBitmapArray[i])); }
 
-            Bitmap[] operationSignBitmapArray = slice(operationSignsSprite.bitmap, 6, 1);
-            operationSignSprites = new Dictionary<int, OneSprite>();
-            for (int i = 0; i < operationSignBitmapArray.Length; i++) { operationSignSprites.Add(i, new OneSprite(operationSignBitmapArray[i])); }
+            allCharacterSprites = new Dictionary<string, OneSprite>();
+            foreach (int key in numberSprites.Keys) { allCharacterSprites[key.ToString()] = numberSprites[key]; }
+            foreach (string key in letterUpSprites.Keys) { allCharacterSprites[key] = letterUpSprites[key]; }
+            foreach (string key in letterLowSprites.Keys) { allCharacterSprites[key] = letterLowSprites[key]; }
+            foreach (char key in "+-×÷/%") { allCharacterSprites[key.ToString()] = operationSignSprites[key.ToString()]; }
+            foreach (char key in " !?.…,;:'-—_()[]{}<>/\\*&#%°") { allCharacterSprites[key.ToString()] = symbolsSprites[key.ToString()]; }
         }
 
 
@@ -615,10 +616,10 @@ namespace Cave
             {
                 drawNumber(game.overlayBitmap, screen.dynamicStructures.Count, (420, 120), 1, true);    // Dynamic Structures count
                 drawNumber(game.overlayBitmap, screen.dynamicStructureLoadedChunkIndexes.Count, (450, 120), 1, true);    // Dynamic Structures count
-                drawNumber(game.overlayBitmap, game.mousePosition.x, (320, 120), 1, true);    // Mouse pos X
-                drawNumber(game.overlayBitmap, game.mousePosition.y, (350, 120), 1, true);    // Mouse pos Y
-                drawNumber(game.overlayBitmap, game.screenMousePosition.x, (320, 108), 1, true);    // Mouse pos X
-                drawNumber(game.overlayBitmap, game.screenMousePosition.y, (350, 108), 1, true);    // Mouse pos Y
+                // drawNumber(game.overlayBitmap, game.mousePosition.x, (320, 120), 1, true);    // Mouse pos X
+                // drawNumber(game.overlayBitmap, game.mousePosition.y, (350, 120), 1, true);    // Mouse pos Y
+                // drawNumber(game.overlayBitmap, game.screenMousePosition.x, (320, 108), 1, true);    // Mouse pos X
+                // drawNumber(game.overlayBitmap, game.screenMousePosition.y, (350, 108), 1, true);    // Mouse pos Y
             }
         }
         public static void drawCraftRecipe(Game game, ((int type, int subType, int megaType) material, int count)[] Recipe)
@@ -651,7 +652,7 @@ namespace Cave
                 if (i < reactives.Count - 1)
                 {
                     posX += 2 * scaleFactor;
-                    drawSpriteOnCanvas(game.overlayBitmap, operationSignSprites[0].bitmap, (posX, 64), scaleFactor, true);
+                    drawSpriteOnCanvas(game.overlayBitmap, operationSignSprites["+"].bitmap, (posX, 64), scaleFactor, true);
                     posX += 10 * scaleFactor;
                 }
             }
@@ -669,7 +670,7 @@ namespace Cave
                 if (i < products.Count - 1)
                 {
                     posX += 2 * scaleFactor;
-                    drawSpriteOnCanvas(game.overlayBitmap, operationSignSprites[0].bitmap, (posX, 64), scaleFactor, true);
+                    drawSpriteOnCanvas(game.overlayBitmap, operationSignSprites["+"].bitmap, (posX, 64), scaleFactor, true);
                     posX += 10 * scaleFactor;
                 }
             }
@@ -701,7 +702,7 @@ namespace Cave
             for (int i = 0; i < stringo.Length; i++)
             {
                 if (sentence != null && jMod < sentence.textWrappingIdx.Length && i == sentence.textWrappingIdx[jMod]) { printI = 0; jMod++; }
-                Sprites.drawSpriteOnCanvas(bitmap, letterAllSprites[stringo[i].ToString()].bitmap, (pos.x + printI * 7 * scaleFactor, pos.y + jMod * 12 + (letterHoverSpeed == 0 ? 0 : (int)(Sin(timeElapsed * 10 + i * letterHoverSpeed * 0.1f, 10) * 4.99f - 2))), scaleFactor, centeredDraw);
+                Sprites.drawSpriteOnCanvas(bitmap, allCharacterSprites[stringo[i].ToString()].bitmap, (pos.x + printI * 7 * scaleFactor, pos.y + jMod * 12 + (letterHoverSpeed == 0 ? 0 : (int)(Sin(timeElapsed * 10 + i * letterHoverSpeed * 0.1f, 10) * 4.99f - 2))), scaleFactor, centeredDraw);
                 counto += 8 * scaleFactor;
                 printI++;
             }

@@ -104,6 +104,7 @@ namespace Cave
                     Entity newEntity = new Entity(house.screen, posToPut, typeToSpawn);
                     house.screen.entitiesToAdd[newEntity.id] = newEntity;
                     house.addEntityToStructure(newEntity);
+                    saveEntity(newEntity);
                 }
             }
             public long findSeed()
@@ -396,7 +397,6 @@ namespace Cave
         {
             public bool isToBeDestroyed = false;
             public Village village;
-            public int villageId;
             public int currentRoomId;
 
             public HashSet<(int x, int y)> tiles = new HashSet<(int x, int y)>();
@@ -415,8 +415,9 @@ namespace Cave
             public Color displayColor;
 
             public House() { }
-            public House(Game game, HouseJson houseJson, bool isPartOfVillage)
+            public House(Game game, HouseJson houseJson, Village villageToPut)
             {
+                village = villageToPut;
                 setAllStructureJsonVariables(game, houseJson);
                 applyTraitsToStructure();
                 if (isErasedFromTheWorld) { return; }
@@ -430,18 +431,17 @@ namespace Cave
                 foreach (int entityId in houseJson.ent)
                 {
                     if (screen.activeEntities.ContainsKey(entityId)) { addEntityToStructure(screen.activeEntities[entityId]); }
-                    else { outsideEntities.Add(id); }
+                    else { outsideEntities.Add(entityId); }
                 }
 
                 cosmeticTiles = arrayToTileHashSet(houseJson.cos);
 
                 updateTiles();
-                if (!isPartOfVillage) { addStructureToTheRightDictInTheScreen(); }
+                if (village is null) { addStructureToTheRightDictInTheScreen(); }
             }
             public House(Screens.Screen screenToPut, (int x, int y) posToPut, long seedToPut, (int type, int subType, int subSubType) typeToPut)    // When creating independant house structures
             {
                 screen = screenToPut;
-                villageId = -1;
                 type = typeToPut;
                 seed = seedToPut;
 
@@ -452,12 +452,11 @@ namespace Cave
                 addToMegaChunks();
                 addStructureToTheRightDictInTheScreen();
             }
-            public House(Village villageToPut, (int x, int y) posToPut, int villageIdToPut, (int type, int subType, int subSubType) typeToPut)  // When creating house structures as part of villages
+            public House(Village villageToPut, (int x, int y) posToPut, (int type, int subType, int subSubType) typeToPut)  // When creating house structures as part of villages
             {
                 village = villageToPut;
                 screen = village.screen;
                 pos = posToPut;
-                villageId = villageIdToPut;
                 type = typeToPut;
                 seed = village.seed;
 
@@ -479,6 +478,32 @@ namespace Cave
                 using (JsonWriter writer = new JsonTextWriter(sw)) { serializer.Serialize(writer, houseJson); }
             }
             public override int setClassTypeInJson() { return 3; }
+            public override void addEntityToStructure(Entity entity)
+            {
+                assignedEntities.Add(entity);
+                if (outsideEntities.Contains(entity.id)) { outsideEntities.Remove(entity.id); }
+                setHouseAsEntitysHouse(entity);
+            }
+            public virtual void removeEntityFromHouse(Entity entity)
+            {
+                assignedEntities.Remove(entity);
+                outsideEntities.Remove(entity.id);
+            }
+            public virtual void setEntityAsOutside(Entity entity)
+            {
+                assignedEntities.Remove(entity);
+                outsideEntities.Add(entity.id);
+            }
+            public void setHouseAsEntitysHouse(Entity entity)
+            {
+                entity.home = this;
+                entity.homeId = id;
+                entity.villageId = village is null ? -1 : village.id;
+            }
+            public override void removeReferenceFromAllEntitiesDueToUnloading()
+            {
+                foreach (Entity entity in assignedEntities) { entity.home = null; }
+            }
             public override House getItselfAsHouse() { return this; } // not perfect but ehhhhh... for debug
             public bool initAndMakeRooms(bool isPartOfVillage)
             {
@@ -486,6 +511,7 @@ namespace Cave
                 applyTraitsToStructure();
                 testStructureVariation();
                 currentRoomId = 0;
+                id = currentStructureId;    // id is STRUCTURE id, in the game, roomId is room ID in the VILLAGE. BC Houses are both structures, and parts of villages
                 displayColor = Color.FromArgb(100, rand.Next(256), rand.Next(256), rand.Next(256));
 
                 (int x, int y)? posToSpawn = findNextHousePosition(screen, pos, null, traits.isWaterHouse);
@@ -497,10 +523,8 @@ namespace Cave
                 currentRoomId++;
 
                 // House validated if the first room is validated
-                if (isPartOfVillage) { village.houses[villageId] = this; village.currentHouseId++; }
-
-                id = currentStructureId;    // id is STRUCTURE id, in the game, roomId is room ID in the VILLAGE. BC Houses are both structures, and parts of villages
                 currentStructureId++;
+                if (isPartOfVillage) { village.houses[id] = this; }
 
                 newRoom.fillTiles();
                 rooms.Add(newRoom.id, newRoom);
@@ -691,11 +715,6 @@ namespace Cave
                     if (chunkToTest.nonReplacableTiles is null && chunkToTest.maturity < 2) { chunkToTest.nonReplacableTiles = new HashSet<(int x, int y)>(); }
                 }
             }
-            public virtual void removeEntity(Entity entity)
-            {
-                assignedEntities.Remove(entity);
-                outsideEntities.Remove(entity.id);
-            }
             public virtual void updateTiles()
             {
                 chunkPresence = new HashSet<(int x, int y)>();
@@ -760,10 +779,6 @@ namespace Cave
 
         public class Village : Structure
         {
-            // stats to build nest and what it looks like iggg
-            // public int roomSize = 0; // bigger leads to bigger rooms NOT USED
-            // public int connectivity = 0; // bigger leads to less connexions (corridors) NOT USED
-            // public int extensivity = 0; // bigger leads to new rooms and corridors being dug out farther away from the center ig NOT USED
             public float shape = 1.2f;// 1.41421356237f; //the only one that has an actual effect LMFAO
 
             public HashSet<(int x, int y)> tiles = new HashSet<(int x, int y)>();
@@ -771,13 +786,6 @@ namespace Cave
             public HashSet<(int x, int y)> entrances = new HashSet<(int x, int y)>();
             public HashSet<(int x, int y)> forbiddenTiles = new HashSet<(int x, int y)>();
             public Dictionary<int, House> houses = new Dictionary<int, House>();
-            public int currentHouseId = 0;
-            // public bool isStable = false;
-
-            // entity management
-            // public HashSet<int> outsideVillagers = new HashSet<int>();
-            // public HashSet<Entity> villagers = new HashSet<Entity>();
-            // public HashSet<(int x, int y)> digErrands = new HashSet<(int x, int y)>();
             
             public Village(Game game, VillageJson villageJson)
             {
@@ -785,13 +793,12 @@ namespace Cave
                 applyTraitsToStructure();
                 if (isErasedFromTheWorld) { return; }
 
-                foreach (HouseJson houseJson in villageJson.houses) { houses[houseJson.id] = new House(game, houseJson, true); }
-                currentHouseId = villageJson.houseId;
+                foreach (HouseJson houseJson in villageJson.houses) { houses[houseJson.id] = new House(game, houseJson, this); }
 
                 /*foreach (int entityId in villageJson.ent)
                 {
                     if (screen.activeEntities.ContainsKey(entityId)) { addEntityToStructure(screen.activeEntities[entityId]); }
-                    else { outsideEntities.Add(id); }
+                    else { outsideEntities.Add(entityId); }
                 }*/
                 updateTiles();
                 addStructureToTheRightDictInTheScreen();
@@ -802,6 +809,7 @@ namespace Cave
                 pos = posToPut;
                 seed = seedToPut;
                 type = typeToPut;
+                id = currentStructureId;
                 traits = getStructureTraits(type);
                 applyTraitsToStructure();
                 testStructureVariation();
@@ -809,7 +817,6 @@ namespace Cave
                 if (!spawnHouses()) { return; }
                 updateTiles();
 
-                id = currentStructureId;
                 currentStructureId++;
                 saveStructure();
                 addToMegaChunks();
@@ -827,7 +834,15 @@ namespace Cave
                 using (JsonWriter writer = new JsonTextWriter(sw)) { serializer.Serialize(writer, villageJson); }
             }
             public override int setClassTypeInJson() { return 2; }
+            public override void removeReferenceFromAllEntitiesDueToUnloading()
+            {
+                foreach (House house in houses.Values) { house.removeReferenceFromAllEntitiesDueToUnloading(); }
+            }
             public override Village getItselfAsVillage() { return this; } // not perfect but ehhhhh... for debug
+            public override void addEntityToStructure(Entity entity)
+            {
+                if (houses.ContainsKey(entity.homeId)) { houses[entity.homeId].addEntityToStructure(entity); }
+            }
 
             public bool spawnHouses()
             {
@@ -837,7 +852,7 @@ namespace Cave
                 {
                     posToSpawn = findNextHousePosition(screen, pos, this);
                     if (posToSpawn == null) { continue; }
-                    House newHouse = new House(this, posToSpawn.Value, currentHouseId, traits.houseType ?? (6, 0, 0));
+                    House newHouse = new House(this, posToSpawn.Value, traits.houseType ?? (6, 0, 0));
                 }
                 if (houses.Count == 0) { isErasedFromTheWorld = true; return false; }
                 return true;

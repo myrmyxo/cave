@@ -1460,7 +1460,7 @@ namespace Cave
 
                     proceed:;
                         Entity newEntity = new Entity(this, spawnPos, type);
-                        if (!newEntity.isDeadAndShouldDisappear) { screen.activeEntities[newEntity.id] = newEntity; forbiddenPositions.Add(spawnPos); }
+                        if (!newEntity.isDeadAndShouldDisappear) { screen.entitiesToAdd[newEntity.id] = newEntity; forbiddenPositions.Add(spawnPos); }
                     }
                 }
             }

@@ -120,6 +120,7 @@ namespace Cave
                         structure = screen.dynamicStructures[structureId];
                         structure.isImmuneToUnloading = false;
                         structure.saveStructure();
+                        structure.removeReferenceFromAllEntitiesDueToUnloading();
                         foreach ((int x, int y) pososo in screen.dynamicStructures[structureId].chunkPresence) // this unloads the chunks in nests that are getting unloaded, as the magachunk would get reloaded again if not as they wouldn't be counted as nest loaded chunks anymore
                         {
                             if (Distance(pososo, playerPos) * 32 > 1.6f * screen.game.effectiveRadius) { chunksToRemove.Add(pososo); }
@@ -291,6 +292,7 @@ namespace Cave
             public int seed;
             public int id;
             public int hId;
+            public int vId;
             public (int, int) type;
             public (int, int) bB;
             public int state;
@@ -308,8 +310,8 @@ namespace Cave
             {
                 seed = entity.seed;
                 id = entity.id;
-                if (entity.home == null) { hId = -1; }
-                else { hId = entity.home.id; }
+                hId = entity.homeId;
+                vId = entity.villageId;
                 type = entity.type;
                 bB = entity.birthBiome;
                 state = entity.state;
@@ -468,7 +470,6 @@ namespace Cave
         public class HouseJson : StructureJson
         {
             public RoomJson[] rooms;
-            public int villageId = 0;   // The ID of this house, in the VILLAGE structure (not the global Structure id, separate)
             public int roomId = 0;      // The current roomId to create new rooms
             public bool stable = false;
             public int[,] cos;          // Cosmetic tiles
@@ -486,9 +487,10 @@ namespace Cave
                 for (int i = 0; i < allRooms.Length; i++) { rooms[i] = new RoomJson(allRooms[i]); }
                 roomId = house.currentRoomId;
 
-                Entity[] entities = house.assignedEntities.ToArray();
-                ent = new int[house.assignedEntities.Count];
-                for (int i = 0; i < ent.Length; i++) { ent[i] = entities[i].id; }
+                ent = new int[house.outsideEntities.Count + house.assignedEntities.Count];
+                int idx = 0;
+                foreach (int entityID in house.outsideEntities) { ent[idx] = entityID; idx++; }
+                foreach (Entity entity in house.assignedEntities) { ent[idx] = entity.id; idx++; }
 
                 cos = tileListToArray(house.cosmeticTiles);
             }
@@ -522,7 +524,6 @@ namespace Cave
                 House[] allHouses = village.houses.Values.ToArray();
                 houses = new HouseJson[allHouses.Length];
                 for (int i = 0; i < allHouses.Length; i++) { houses[i] = new HouseJson(allHouses[i]); }
-                houseId = village.currentHouseId;
             }
             public VillageJson() { }
         }
@@ -821,7 +822,7 @@ namespace Cave
                 else if (classType == "3")
                 {
                     HouseJson structureJson = JsonConvert.DeserializeObject<HouseJson>(content);
-                    return new House(game, structureJson, false);
+                    return new House(game, structureJson, null);
                 }
                 return null;
             }
