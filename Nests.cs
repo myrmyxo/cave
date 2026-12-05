@@ -181,7 +181,7 @@ namespace Cave
 
                 foreach (Chunk chunk in chunkSet) { saveChunk(chunk); }
             }
-            public override void makeBubbleRoom((int x, int y) centerPos, int forceSize, int? minFloor = null, bool failIfNeighborsAir = true, bool failIfLiquid = true, bool failIfSolid = false)
+            public override void makeBubbleRoom((int x, int y) centerPos, int forceSize, int? minFloor = null, bool failIfNeighborsNotSolid = true, bool failIfLiquid = true, bool failIfSolid = false)
             {
                 int tileAmount;
                 if (forceSize == 0) { tileAmount = (int)(25 + (seed % 750)); }
@@ -204,7 +204,7 @@ namespace Cave
 
                     traits = nest.screen.getTileContent(currentTile);
                     if (((minFloor != null && currentTile.y < minFloor) || traits.isLiquid && failIfLiquid) || (traits.isSolid && failIfSolid)) { goto SkipToNextIteration; }
-                    if (failIfNeighborsAir)
+                    if (failIfNeighborsNotSolid)
                     {
                         foreach ((int x, int y) mod in neighbourArray)
                         {
@@ -212,7 +212,7 @@ namespace Cave
                             {
                                 posToTest = (currentTile.x + mod.x, currentTile.y + mod.y);
                                 traits = nest.screen.getTileContent(posToTest);
-                                if (traits.isAir) { goto SkipToNextIteration; }
+                                if (!traits.isSolid) { goto SkipToNextIteration; }
                             }
                         }
                     }
@@ -436,17 +436,20 @@ namespace Cave
                 testStructureVariation();
 
                 NestRoom mainNestRoom = new NestRoom(posToPut, 0, currentRoomId, this);
-                if (!mainNestRoom.isToBeDestroyed)
-                {
-                    addRoom(mainNestRoom, true);
-                    NestRoom corridoro = new NestRoom((0, 0), 10001, currentRoomId, mainNestRoom, this); // (0, 0) is placeholder cause it'll get replaced
-                    if (!corridoro.isToBeDestroyed) { addRoom(corridoro, true); }
-                    else { isErasedFromTheWorld = true; return; }
-                }
-                else { isErasedFromTheWorld = true; return; }
+                if (mainNestRoom.isToBeDestroyed) { isErasedFromTheWorld = true; return; }
+                addRoom(mainNestRoom, true);
+
+                NestRoom corridoro = new NestRoom((0, 0), 10001, currentRoomId, mainNestRoom, this); // (0, 0) is placeholder cause it'll get replaced
+                if (corridoro.isToBeDestroyed) { isErasedFromTheWorld = true; return; }
+                addRoom(corridoro, true);
+
+                int counto = 0;
+                while (rooms.Count < 6 && counto < 100) { randomlyExtendNest(true); counto++; }
+                if (rooms.Count < 6) { isErasedFromTheWorld = true; return; }
 
                 id = currentStructureId;
                 currentStructureId++;
+                commonPostStructureValidationInit();
 
                 for (int i = 0; i < 5; i++)
                 {
@@ -592,21 +595,23 @@ namespace Cave
                     break;
                 }
             }
-            public bool makeCorridorAndRoom((int x, int y) targetPos)
+            public (NestRoom newRoom, NestRoom newCorridor)? makeCorridorAndRoom((int x, int y) targetPos, bool fillTiles = false)
             {
                 int roomTypeToMake = findTypeOfNestRoomToDig();
-                if (roomTypeToMake == -1) { isStable = true; return false; } //if no need for new room don't make new room lol. isStable
+                if (roomTypeToMake == -1) { isStable = true; return null; } //if no need for new room don't make new room lol. isStable
                 NestRoom newNestRoom = new NestRoom(targetPos, roomTypeToMake, currentRoomId, this);
-                if (newNestRoom.isToBeDestroyed) { return false; }
+                if (newNestRoom.isToBeDestroyed) { return null; }
                 (int x, int y) originPoint = getRandomItem(newNestRoom.borders);
                 (int x, int y) targetPosCorridor = findClosestBorder(originPoint);
                 addRoom(newNestRoom, false);
 
                 NestRoom corridoro = new NestRoom(targetPosCorridor, 10000, currentRoomId, newNestRoom, this); //+1 is important ! else it will override lol
-                if (!corridoro.isToBeDestroyed) { addRoom(corridoro, false); return true; }
+                if (corridoro.isToBeDestroyed) { removeRoom(newNestRoom); return null; }
 
-                removeRoom(newNestRoom);
-                return false;
+                // New room + corridor validated, fill tiles if needed
+                if (fillTiles) { newNestRoom.fillTiles(); }
+                addRoom(corridoro, fillTiles);
+                return (newNestRoom, corridoro);
             }
             public override void moveStructure()
             {
@@ -614,18 +619,18 @@ namespace Cave
                 if (!isStable && digErrands.Count == 0) { randomlyExtendNest(); }
                 if (adults.Count == 0 && larvae.Count == 0 && outsideEntities.Count == 0) { screen.game.structuresToRemove.Add(id, this); }
             }
-            public void randomlyExtendNest()
+            public void randomlyExtendNest(bool fillTiles = false)
             {
                 decideForBabies();
                 (bool valid, (int x, int y) pos) returnTuple = findNewNestRoomLocation();
                 if (returnTuple.valid)
                 {
-                    makeCorridorAndRoom(returnTuple.pos);
+                    (NestRoom newRoom, NestRoom newCorridor)? newRooms = makeCorridorAndRoom(returnTuple.pos, fillTiles);
+                    if (newRooms != null) { return; }
                     updateTiles();
                     updateDigErrands();
                     updateDropPositions();
                 }
-                //forkRandomCorridorToRandomNestRoom();
             }
             public (int x, int y) findClosestPoint((int x, int y) posToTest)
             {

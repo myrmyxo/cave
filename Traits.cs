@@ -376,14 +376,21 @@ namespace Cave
         }
 
 
-
-
+        public static string[] fairyNameArray = new string[] { "ka", "ko", "ku", "ki", "ke", "ro", "ra", "re", "ru", "ri", "do", "da", "de", "du", "di", "va", "vo", "ve", "vu", "vi", "sa", "so", "se", "su", "si", "in", "on", "an", "en", "un" };
+        public static string[] goblinNameArray = new string[] { "go", "bo", "gob", "en", "bog", "zo", "oz" };
+        public static string[] gingerbreadManNameArray = new string[] { "gin", "gy", "gi", "ingi" };
+        public static string[] carnalNameArray = new string[] { "og", "ag", "ug", "go", "ga", "gu", "ar", "ra", "or", "ro", "ma", "am", "mo", "om", "um", "mu", "wa", "aw", "wo", "ow", "wi", "iw" };
+        public static string[] skeletalNameArray = new string[] { "kla", "kli", "klo", "klu", "ka", "ki", "ko", "ku", "kal", "kil", "kol", "kul", "kra", "kri", "kro", "kru" };
 
 
         public class EntityTraits : BaseTraits
         {
             public int startingHp;
             public ((int type, int subType, int megaType) element, int count) drops;
+
+            // Personality related
+            public string[] nameArray;
+            public string[] characteristics;
 
             // Cosmetic stuff
             public ColorRange colorRange;
@@ -434,7 +441,7 @@ namespace Cave
             public int goHomeDistance;
             public HashSet<(int type, int subType)> diggableTiles;
             public EntityTraits(string namee, int hp, ((int type, int subType, int megaType) element, int count) drps,
-                ColorRange colRange, Dictionary<(int type, int subType), ColorRange> biomeCR = null, int? lR = null, (int baseLength, int variation)? L = null, float? tAR = null, bool tT = false,
+                ColorRange colRange, string[] C = null, Dictionary<(int type, int subType), ColorRange> biomeCR = null, int? lR = null, (int baseLength, int variation)? L = null, float? tAR = null, bool tT = false,
                 (int segment, bool fromEnd, bool oriented, int angleMod, (int x, int y) pos, (bool isVariation, int? lightRadius, (int a, int r, int g, int b) value)? color)[] tM = null,
                 ((bool isVariation, int? lightRadius, (int a, int r, int g, int b) value)? color, (int segment, bool fromEnd, (int x, int y) pos)[] array)[] tM2 = null,
                 (int type, (int x, int y) pos, float period, float turningSpeed, (bool isVariation, (int a, int r, int g, int b) value) color)? wT = null,
@@ -448,6 +455,13 @@ namespace Cave
                 name = namee;
                 startingHp = hp;
                 drops = drps;
+
+                characteristics = C ?? new string[0];
+                if (name == "Goblin") { nameArray = goblinNameArray; }
+                else if (characteristics.Contains("Fairy")) { nameArray = fairyNameArray; }
+                else if (name == "Carnal") { nameArray = carnalNameArray; }
+                else if (name == "Skeletal") { nameArray = skeletalNameArray; }
+                else if (name == "Gingerbread Man") { nameArray = gingerbreadManNameArray; }
 
                 colorRange = colRange;
                 biomeDependantColorRanges = biomeCR;
@@ -514,55 +528,55 @@ namespace Cave
             entityTraitsDict = new Dictionary<(int type, int subType), EntityTraits>()
             {  // R              G               B     ->     (Color, hue, shade)
                 { (-1, 0), new EntityTraits("Error",       69420, ((11, 1, 3), 1),      //  --> Light Bulb          ERROR ! This is the missing type value. Not Fairy.
-                new ColorRange((130, 50, 30), (130, -50, 30), (210, 50, 30)),
+                new ColorRange((130, 50, 30), (130, -50, 30), (210, 50, 30)), C:new string[]{ "Sapient" },
                 iW:1, oG:1, iG:2) },
 
                 { (0, 0), new EntityTraits("Fairy",           4,  ((-3, 0, 0), 1),      //  --> Fairy Liquid
-                new ColorRange((130, 50, 30), (130, -50, 30), (210, 0, 30)), lR:7, wT:(0, (0, 0), 0.02165f, 0.75f, (false, (50, 220, 220, 200))),
+                new ColorRange((130, 50, 30), (130, -50, 30), (210, 0, 30)), C:new string[]{ "Sapient", "Fairy" }, lR:7, wT:(0, (0, 0), 0.02165f, 0.75f, (false, (50, 220, 220, 200))),
                 iW:1, iA:1, iG:3) },
                 { (0, 1), new EntityTraits("ObsidianFairy",   10, ((-3, 0, 0), 1),      //  --> Fairy Liquid
-                new ColorRange((30, 0, 30), (30, 0, 30), (30, 0, 30)), lR:7, wT:(0, (0, 0), 0.02165f, 0.75f, (false, (50, 0, 0, 0))),
+                new ColorRange((30, 0, 30), (30, 0, 30), (30, 0, 30)), C:new string[]{ "Sapient", "Fairy" }, lR:7, wT:(0, (0, 0), 0.02165f, 0.75f, (false, (50, 0, 0, 0))),
                 iW:1, iA:1, iG:3) },
                 { (0, 2), new EntityTraits("FrostFairy",      4 , ((-3, 0, 0), 1),      //  --> Fairy Liquid
-                new ColorRange((200, 25, 30), (200, 25, 30), (225, 0, 30)), lR:7, wT:(0, (0, 0), 0.02165f, 0.75f, (false, (50, 255, 255, 255))),
+                new ColorRange((200, 25, 30), (200, 25, 30), (225, 0, 30)), C:new string[]{ "Sapient", "Frost", "Fairy" }, lR:7, wT:(0, (0, 0), 0.02165f, 0.75f, (false, (50, 255, 255, 255))),
                 iW:1, iA:1, iG:3) },
                 { (0, 3), new EntityTraits("SkeletonFairy",   15, ((8, 1, 3), 1),       //  --> Bone
-                new ColorRange((210, 0, 20), (210, 0, 20), (190, 20, 20)), lR:7, wT:(0, (0, 0), 0.02165f, 0.75f, (false, (50, 230, 230, 230))),
+                new ColorRange((210, 0, 20), (210, 0, 20), (190, 20, 20)), C:new string[]{ "Sapient", "Fairy" }, lR:7, wT:(0, (0, 0), 0.02165f, 0.75f, (false, (50, 230, 230, 230))),
                 iW:1, iA:1, iG:3, RsA:true, RsF:true) },
 
                 { (1, 0), new EntityTraits("Frog",            2,  ((8, 0, 3), 1),       //  --> Flesh
-                new ColorRange((90, 50, 30), (210, 50, 30), (110, -50, 30)),
+                new ColorRange((90, 50, 30), (210, 50, 30), (110, -50, 30)), C:new string[]{ "Animal", "Amphibious" },
                 iW:1, oW:2, iA:0, oG:1, iG:1, jS:(2, 2.5f), jC:0.1f) },
 
                 { (2, 0), new EntityTraits("Fish",            2,  ((8, 0, 3), 1),       //  --> Flesh
-                new ColorRange((190, 0, 30), (80, -50, 30), (80, 50, 30)), wT:(1, (0, 0), 0.01865f, 0.05f, (true, (-205, 50, 50, 50))),
+                new ColorRange((190, 0, 30), (80, -50, 30), (80, 50, 30)), C:new string[]{ "Animal", "Aquatic", "Fish" }, wT:(1, (0, 0), 0.01865f, 0.05f, (true, (-205, 50, 50, 50))),
                 iW:2, oG:1, iG:1, jC:0.01f, RsA:true, RsF:true) },
                 { (2, 1), new EntityTraits("SkeletonFish",    2,  ((8, 1, 3), 1),       //  --> Bone
-                new ColorRange((210, 0, 20), (210, 0, 20), (190, 20, 20)),
+                new ColorRange((210, 0, 20), (210, 0, 20), (190, 20, 20)), C:new string[]{ "Animal", "Aquatic", "Undead", "Fish" },
                 iW:2, oG:1, iG:1, jC:0.01f, RsA:true, RsF:true) },
                 { (2, 2), new EntityTraits("Pufferfish",      2,  ((8, 0, 3), 1),       //  --> Flesh
-                new ColorRange((190, 0, 30), (80, -50, 30), (80, 50, 30)),
+                new ColorRange((190, 0, 30), (80, -50, 30), (80, 50, 30)), C:new string[]{ "Animal", "Aquatic", "Fish" },
                 iW:2, oG:1, iG:1, jC:0.01f, RsA:true, RsF:true) },
 
                 { (3, 0), new EntityTraits("HornetEgg",       2,  ((8, 0, 3), 1),       //  --> Flesh
-                new ColorRange((205, 10, 30), (205, 10, 30), (235, 0, 30)),
+                new ColorRange((205, 10, 30), (205, 10, 30), (235, 0, 30)), C:new string[]{ "Animal", "Egg", "Bug", "Insect" },
                 iW:1) },
                 { (3, 1), new EntityTraits("HornetLarva",     3,  ((8, 0, 3), 1),       //  --> Flesh   
-                new ColorRange((180, 10, 30), (180, 10, 30), (160, 0, 30)),
+                new ColorRange((180, 10, 30), (180, 10, 30), (160, 0, 30)), C:new string[]{ "Animal", "Larva", "Bug", "Insect" },
                 iW:1, oW:2, iA:0, oG:1, iG:1, jC:0.01f) },
                 { (3, 2), new EntityTraits("HornetCocoon",    20, ((8, 0, 3), 1),       //  --> Flesh   
-                new ColorRange((120, 10, 30), (120, 10, 30), (20, 0, 20)),
+                new ColorRange((120, 10, 30), (120, 10, 30), (20, 0, 20)), C:new string[]{ "Animal", "Cocoon", "Bug", "Insect" },
                 iW:1) },
                 { (3, 3), new EntityTraits("Hornet",          6,  ((8, 0, 3), 1),       //  --> Flesh
-                new ColorRange((190, 10, 30), (190, 10, 30), (80, 0, 30)), wT:(0, (0, 0), 0.02165f, 0.75f, (false, (50, 220, 220, 200))),
+                new ColorRange((190, 10, 30), (190, 10, 30), (80, 0, 30)), C:new string[]{ "Animal", "Bug", "Insect" }, wT:(0, (0, 0), 0.02165f, 0.75f, (false, (50, 220, 220, 200))),
                 iW:1, iA:1, iG:4) },
 
                 { (4, 0), new EntityTraits("Worm",            7,  ((8, 0, 3), 1),       //  --> Flesh
-                new ColorRange((210, 0, 30), (140, 20, 30), (140, 20, 30)), L:(2, 4),
+                new ColorRange((210, 0, 30), (140, 20, 30), (140, 20, 30)), C:new string[]{ "Animal", "Bug", "Worm" }, L:(2, 4),
                 dT:new HashSet<(int type, int subType)>{ (1, 0), (2, 0), (2, 1), (2, 2), (2, 3), (3, 2) },
                 iW:3, oW:2, iA:0, oG:3, iG:2) },
                 { (4, 2), new EntityTraits("Salt Worm",       10, ((8, 0, 3), 1),       //  --> Flesh
-                new ColorRange((170, -5, 5), (120, 5, 5), (140, 5, 5)), L:(3, 3),
+                new ColorRange((170, -5, 5), (120, 5, 5), (140, 5, 5)), C:new string[]{ "Animal", "Aquatic", "Bug", "Worm" }, L:(3, 3),
                 tM:new (int segment, bool fromEnd, bool oriented, int angleMod, (int x, int y) pos, (bool isVariation, int? lightRadius, (int a, int r, int g, int b) value)? color)[]
                 {
                     (0, false, true, 3,  (1, 0), (true, null, (0, -15, -15, -20))), (0, false, true, 3,  (2, 0), (true, null, (-128, -30, -30, -35))),
@@ -571,7 +585,7 @@ namespace Cave
                 dT:new HashSet<(int type, int subType)>{ (6, 0), (6, 1) },
                 iW:2, oW:2, iA:0, oG:3, iG:2) },
                 { (4, 3), new EntityTraits("Ice Worm",        7,  ((8, 0, 3), 1),       //  --> Flesh
-                famousColorRanges["IceStem"], L:(4, 8),
+                famousColorRanges["IceStem"], C:new string[]{ "Animal", "Frost", "Bug", "Worm" }, L:(4, 8),
                 tM:new (int segment, bool fromEnd, bool oriented, int angleMod, (int x, int y) pos, (bool isVariation, int? lightRadius, (int a, int r, int g, int b) value)? color)[]
                 {
                     (1, false, true, 1,  (1, 0), (true, null, (0, 25, 25, 15))), (1, false, true, 1,  (2, 0), (true, null, (-64, 35, 35, 25))),
@@ -582,7 +596,7 @@ namespace Cave
                 dT:new HashSet<(int type, int subType)>{ (-2, -1) },
                 iW:2, oW:2, iA:0, oG:3, iG:2) },
                 { (4, 4), new EntityTraits("Icealt Worm",     15, ((8, 0, 3), 1),       //  --> Flesh
-                new ColorRange((145, 20, 15), (120, 0, 15), (190, -20, 15)), L:(8, 16),
+                new ColorRange((145, 20, 15), (120, 0, 15), (190, -20, 15)), C:new string[]{ "Animal", "Frost", "Aquatic", "Bug", "Worm" }, L:(8, 16),
                 tM:new (int segment, bool fromEnd, bool oriented, int angleMod, (int x, int y) pos, (bool isVariation, int? lightRadius, (int a, int r, int g, int b) value)? color)[]
                 {
                     (1,  false, true, 1,  (1, 0), (true, null, (0, 35, 25, 25))), (1,  false, true, 1,  (2, 0), (true, null, (0, 70, 50, 50))),
@@ -603,7 +617,7 @@ namespace Cave
                 dT:new HashSet<(int type, int subType)>{ (6, 0), (6, 1), (-2, -1) },
                 iW:2, oW:2, iA:0, oG:3, iG:2) },
                 { (4, 5), new EntityTraits("Desert Worm",       5,  ((8, 0, 3), 1),       //  --> Flesh
-                new ColorRange((190, 0, 15), (155, 0, 15), (100, 15, 15)), L:(6, 4),
+                new ColorRange((190, 0, 15), (155, 0, 15), (100, 15, 15)), C:new string[]{ "Animal", "Desert", "Bug", "Worm" }, L:(6, 4),
                 biomeCR:new Dictionary<(int type, int subType), ColorRange>()
                 {
                     { (2, 3), new ColorRange((200, 0, 15), (115, 0, 15), (80, 15, 15)) },       // Red desert
@@ -622,15 +636,15 @@ namespace Cave
                 iW:3, oW:2, iA:0, oG:3, iG:2) },
 
                 { (5, 0), new EntityTraits("WaterSkipper",    3,  ((8, 0, 3), 1),       //  --> Flesh
-                new ColorRange((110, 0, 30), (110, 0, 30), (140, 20, 30)),
+                new ColorRange((110, 0, 30), (110, 0, 30), (140, 20, 30)), C:new string[]{ "Animal", "Aquatic", "Bug", "Insect" },
                 iW:1, oW:1, iA:0, oG:1, iG:1, jC:0.05f, tICSO:new HashSet<(int type, int subType)>{ (-2, 0) }) },
 
                 { (6, 0), new EntityTraits("Goblin",          3,  ((8, 0, 3), 1),       //  --> Flesh
-                new ColorRange((80, 50, 30), (175, 50, 30), (80, 50, 30)),
+                new ColorRange((80, 50, 30), (175, 50, 30), (80, 50, 30)), C:new string[]{ "Sapient" },
                 iW:1, oW:2, iA:0, oG:1, iG:1, jS:(1, 4), jC:0.05f) },
 
                 { (8, 0), new EntityTraits("Shark",           5,  ((8, 0, 3), 1),       //  --> Flesh
-                new ColorRange((110, 0, 30), (110, 0, 30), (140, 20, 30)), L:(4, 1),
+                new ColorRange((110, 0, 30), (110, 0, 30), (140, 20, 30)), C:new string[]{ "Animal", "Aquatic", "Fish" }, L:(4, 1),
                 tM:new (int segment, bool fromEnd, bool oriented, int angleMod, (int x, int y) pos, (bool isVariation, int? lightRadius, (int a, int r, int g, int b) value)? color)[]
                 {
                     (2, false, false, 0, (0, 1), (true, null, (0, -15, -15, -20))), (2, false, false, 0, (0, 2), (true, null, (0, -15, -15, -20))),
@@ -640,7 +654,7 @@ namespace Cave
                 iW:2, oG:1, iG:1, jC:0.01f, tAR:2.5f) },
 
                 { (9, 0), new EntityTraits("WaterDog",       15,  ((8, 0, 3), 1),       //  --> Flesh
-                new ColorRange((150, 0, 30), (120, 10, 30), (90, 20, 30)), L:(13, 7),
+                new ColorRange((150, 0, 30), (120, 10, 30), (90, 20, 30)), C:new string[]{ "Animal", "Aquatic", "Fish" }, L:(13, 7),
                 tM:new (int segment, bool fromEnd, bool oriented, int angleMod, (int x, int y) pos, (bool isVariation, int? lightRadius, (int a, int r, int g, int b) value)? color)[]
                 {
                     (2, false, false, 0, (0, 1),  (true, null, (0, -20, -20, -15))), (2, false, false, 0, (0, 2), (true, null, (0, -20, -20, -15))),
@@ -653,14 +667,14 @@ namespace Cave
                 iW:2, oG:1, iG:1, jC:0.01f) },
 
                 { (10, 0), new EntityTraits("Dragonfly",      2,  ((8, 0, 3), 1),       //  --> Flesh
-                new ColorRange((50, -30, 20), (70, 30, 25), (110, 15, 30)), L:(2, 0), wT:(0, (0, 0), 0.007132f, 1.5f, (false, (50, 220, 220, 200))),
+                new ColorRange((50, -30, 20), (70, 30, 25), (110, 15, 30)), C:new string[]{ "Animal", "Bug", "Insect" }, L:(2, 0), wT:(0, (0, 0), 0.007132f, 1.5f, (false, (50, 220, 220, 200))),
                 iW:1, iA:2, iG:3, tAR:2, mC:0.02f, fIJ:true, tICSO:new HashSet<(int type, int subType)>{ (-2, 0), (-2, 2) }) },
 
 
 
 
                 { (100, 0), new EntityTraits("Anglerfish",      5,  ((8, 0, 3), 1),       //  --> Flesh
-                new ColorRange((80, 20, 20), (55, 0, 20), (35, -10, 20)), L:(9, 0),
+                new ColorRange((80, 20, 20), (55, 0, 20), (35, -10, 20)), C:new string[]{ "Animal", "Aquatic", "Fish", "Bioluminescent" }, L:(9, 0),
                 tM: new (int segment, bool fromEnd, bool oriented, int angleMod, (int x, int y) pos, (bool isVariation, int? lightRadius, (int a, int r, int g, int b) value)? color)[]
                 {   // light part, then eye
                     (2, false, false, 0, (5, 3), (false, 4, (255, 255, 255, 255))), (2, false, false, 0, (0, 2), (false, null, (255, 230, 230, 230)))
@@ -702,29 +716,29 @@ namespace Cave
 
 
                 { (200, 0), new EntityTraits("Carnal",          7,  ((8, 0, 3), 1),       //  --> Flesh
-                new ColorRange((135, 0, 30), (55, 30, 30), (55, 30, 30)),
+                new ColorRange((135, 0, 30), (55, 30, 30), (55, 30, 30)), C:new string[]{ "Sapient", "Undead" },
                 iW:1, oW:2, iA:0, oG:1, iG:1, jS:(2, 2.5f), jC:0.1f, RsA:true) },
                 { (200, 1), new EntityTraits("Skeletal",        7,  ((8, 1, 3), 1),       //  --> Bone
-                new ColorRange((210, 0, 20), (210, 0, 20), (190, 20, 20)),
+                new ColorRange((210, 0, 20), (210, 0, 20), (190, 20, 20)), C:new string[]{ "Sapient", "Undead" },
                 iW:1, oW:2, iA:0, oG:1, iG:1, jS:(2, 2.5f), jC:0.1f, RsA:true) },
 
                 { (201, 0), new EntityTraits("Nematode",        3,  ((8, 0, 3), 1),       //  --> Flesh
-                new ColorRange((210, -20, 30), (210, 20, 30), (235, 0, 30)), L:(2, 8),
+                new ColorRange((210, -20, 30), (210, 20, 30), (235, 0, 30)), C:new string[]{ "Animal", "Amphibious", "Bug", "Worm" }, L:(2, 8),
                 dT:new HashSet<(int type, int subType)>{ (4, 0), (4, 1), (4, 2) },
                 iW:2, oW:2, iA:0, oG:3, iG:2, RsA:true) },
 
                 { (202, 0), new EntityTraits("Louse",           2,  ((8, 0, 3), 1),       //  --> Flesh
-                new ColorRange((160, -10, 30), (180, 10, 30), (200, 10, 30)),
+                new ColorRange((160, -10, 30), (180, 10, 30), (200, 10, 30)), C:new string[]{ "Animal", "Bug", "Insect" },
                 iW:1, oW:2, iA:0, oG:4, iG:1, oP:1, jS:(1, 1.5f), jC:0.1f) },
 
 
 
                 { (300, 0), new EntityTraits("Gingerbread Man", 5,  ((12, 0, 0), 1),      //  --> Gingerbread Tile
-                new ColorRange((130, 20, 20), (60, -10, 15), (30, -10, 10)),
+                new ColorRange((130, 20, 20), (60, -10, 15), (30, -10, 10)), C:new string[]{ "Sapient", "Sweet" },
                 iW:1, oW:2, iA:0, oG:1, iG:1, jS:(2, 2.5f), jC:0.1f, RsA:true) },
 
                 { (301, 0), new EntityTraits("Fluffer",         2,  ((13, 1, 3), 1),      //  --> Cotton candy
-                new ColorRange((220, -20, 20), (170, 25, 15), (190, 15, 15)), L:(2, 0), wT:(1, (0, 0), 0.03f, 0.75f, (true, (-150, 40, -20, 15))),
+                new ColorRange((220, -20, 20), (170, 25, 15), (190, 15, 15)), C:new string[]{ "Animal", "Sweet" }, L:(2, 0), wT:(1, (0, 0), 0.03f, 0.75f, (true, (-150, 40, -20, 15))),
                 tM:new (int segment, bool fromEnd, bool oriented, int angleMod, (int x, int y) pos, (bool isVariation, int? lightRadius, (int a, int r, int g, int b) value)? color)[]
                 {
                     (0, false, true, 0, (0, 0), (true, null, (0, 0, 0, 0))),
@@ -3076,7 +3090,7 @@ namespace Cave
         {
             biomeTraitsDict = new Dictionary<(int type, int subType), BiomeTraits>()
             {
-                { (-1, 0), new BiomeTraits("Error Biome",           (1200, -100, 1200), null, (Color.Fuchsia, Color.Black, 0),
+                { (-1, 0), new BiomeTraits("Error",           (1200, -100, 1200), null, (Color.Fuchsia, Color.Black, 0),
                 new ((int type, int subType) type, float percentage)[]{ },
                 new ((int type, int subType) type, float percentage)[]{ ((-1, 0), 400) },
                 C:new string[]{ "Error" },                           // Error Plant
@@ -3110,8 +3124,8 @@ namespace Cave
                 { (1, 1),  new BiomeTraits("Lava Ocean",            (Color.OrangeRed.R + 90, Color.OrangeRed.G + 30, Color.OrangeRed.B), null, (Color.FromArgb(255, 130, 0), null, 0),
                                                                      // Fish
                 new ((int type, int subType) type, float percentage)[]{ ((2, 0), 200), },
-                new ((int type, int subType) type, float percentage)[]{ ((0, 0), 400), ((20, 0), 200), ((2, 0), 100), ((30, 0), 400), ((30, 1), 400), },
-                C:new string[]{ "Hot", "Lava" },                     // Grass          Vine            Cattail        Kelp            CeilingKelp
+                new ((int type, int subType) type, float percentage)[]{ },
+                C:new string[]{ "Hot", "Lava" },                     // Nothing DUH
                 lT:(0, 0), lS:(3, 50, 1500),
                 cT:(0, 3), txT:(0, 0), sT:1, fT:(-4, 0)) },
                 { (1, 2),  new BiomeTraits("Obsidian",              (-100, -100, -100), null, (Color.Black, Color.FromArgb(30, 30, 35), 0),
@@ -3611,10 +3625,13 @@ namespace Cave
             public bool isWaterHouse;
             public (int type, int subType) pilotiType;
 
+            // Name shit
+            public (string pre, string post)? nameAdditions;
+
             public StructureTraits(string namee, bool iD = false, bool iH = false, bool iV = false, bool iN = false, (int type, int subType)? bFT = null, bool tBTTAFT = false,
                 Dictionary<(int x, int y), (int type, int subType, int subSubType)> bVBT = null, Dictionary<string, (int type, int subType, int subSubType)> bVBC = null,
                 Dictionary<(int type, int subType), (int type, int subType)> bDFT = null, Dictionary<(int type, int subType), (int type, int subType)> dDFT = null,
-                (int type, int subType, int subSubType)? hT = null, bool iWH = false, (int type, int subType)? pT = null)
+                (int type, int subType, int subSubType)? hT = null, bool iWH = false, (int type, int subType)? pT = null, (string pre, string post)? nA = null)
             {
                 name = namee;
                 isHouse = iH;
@@ -3633,6 +3650,8 @@ namespace Cave
                 houseType = hT;
                 isWaterHouse = iWH;
                 pilotiType = pT ?? baseFillType;
+
+                nameAdditions = nA;
             }
         }
 
@@ -3655,9 +3674,9 @@ namespace Cave
                 { (3, 0, 0), new StructureTraits("Living Dimension Entry Portal", iD:true) },
                 { (3, 0, 1), new StructureTraits("Living Dimension Exit Portal", iD:true) },
                 { (4, 0, 0), new StructureTraits("Hornet Nest", iN:true) },
-                { (5, 0, 0), new StructureTraits("Fairy Village", iV:true, hT:(6, 0, 0),
+                { (5, 0, 0), new StructureTraits("Fairy Village", iV:true, hT:(6, 0, 0), nA:("", " Village"),
                 bVBC: new Dictionary<string, (int type, int subType, int subSubType)> { { "Wetland", (5, 1, 0) } } )},
-                { (5, 1, 0), new StructureTraits("Bog Fairy Village", iV:true, hT:(6, 1, 0)) },
+                { (5, 1, 0), new StructureTraits("Bog Fairy Village", iV:true, hT:(6, 1, 0), nA:("", " Village")) },
                 { (6, 0, 0), new StructureTraits("Fairy House", iH:true, bFT:(3, 1),
                 bVBC: new Dictionary<string, (int type, int subType, int subSubType)> { { "Wetland", (6, 1, 0) } } )},
                 { (6, 1, 0), new StructureTraits("Bog Fairy House", iH:true, bFT:(3, 1), iWH:true, pT:(3, 3)) },

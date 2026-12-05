@@ -32,45 +32,10 @@ using static Cave.Chunks;
 using static Cave.Players;
 using static Cave.Particles;
 using static Cave.Villages;
+using static Cave.Dialogues;
 
 namespace Cave
 {
-    public partial class Globals
-    {
-        public static string[] nameArray = new string[]
-        {
-                "ka",
-                "ko",
-                "ku",
-                "ki",
-                "ke",
-                "ro",
-                "ra",
-                "re",
-                "ru",
-                "ri",
-                "do",
-                "da",
-                "de",
-                "du",
-                "di",
-                "va",
-                "vo",
-                "ve",
-                "vu",
-                "vi",
-                "sa",
-                "so",
-                "se",
-                "su",
-                "si",
-                "in",
-                "on",
-                "an",
-                "en",
-                "un",
-        };
-    }
     public class Structures
     {
         public class Structure
@@ -151,10 +116,16 @@ namespace Cave
                 if (isErasedFromTheWorld) { return; }   // if the structure FAILED, don't do anything. Don't add it or anything else
                 currentStructureId++;
 
+                commonPostStructureValidationInit();
+
                 if (isPlayerGenerated) { return; } // if structure is player generated, don't save it and add to dicts YET
                 saveStructure();
                 addToMegaChunks();
                 addStructureToTheRightDictInTheScreen();
+            }
+            public void commonPostStructureValidationInit()
+            {
+                findStructureName();
             }
             public virtual void saveStructure()
             {
@@ -294,14 +265,6 @@ namespace Cave
 
                 foreach ((int x, int y) poso in tilesToFill.Keys) { structureDict[poso] = material; }
 
-                name = "";
-                int syllables = 2 + Min((int)(seedo % 13), (int)(seedo % 3));
-                for (int i = 0; i < syllables; i++)
-                {
-                    name += nameArray[seedo % nameArray.Length];
-                    seedo = LCGz(seedo);
-                }
-
                 return true;
             }
             bool floodPixel((int x, int y) pos, int maxY, bool inverted, bool isAirLake, Dictionary<(int x, int y), bool> tilesToFill, Dictionary<(int x, int y), bool> newTilesToFill, Dictionary<(int x, int y), Chunk> chunkDict, int[] tilesFilled)
@@ -328,15 +291,6 @@ namespace Cave
             }
             public void drawStructure()
             {
-                long seedo = seed % 79461537;
-                name = "";
-                int syllables = 2 + Min((int)(seedo % 13), (int)(seedo % 3));
-                for (int i = 0; i < syllables; i++)
-                {
-                    name += nameArray[seedo % nameArray.Length];
-                    seedo = LCGz(seedo);
-                }
-
                 bool success;
                 if (type.type == 0) { success = drawLakeNew(); }
                 else if (type == (1, 0, 0)) { success = cubeAmalgam(); }
@@ -665,6 +619,22 @@ namespace Cave
             {
                 if (type.type == 3) { animation = livingPortalAnimation; }
                 else { animation = null; }
+            }
+            public string findStructureName()
+            {
+                long seedo = seed % 79461537;
+                name = "";
+                int syllables = 2 + Min((int)(seedo % 13), (int)(seedo % 3));
+                for (int i = 0; i < syllables; i++)
+                {
+                    name += fairyNameArray[seedo % fairyNameArray.Length];
+                    seedo = LCGz(seedo);
+                }
+
+                name = replaceCharacterAtPosByDict(name, 0, lowToUpDict);
+                if (traits.nameAdditions != null) { name = traits.nameAdditions.Value.pre + name + traits.nameAdditions.Value.post; }
+
+                return name;
             }
         }
         public static bool testForBloodAltar(Screens.Screen screen, (int x, int y) startPos)

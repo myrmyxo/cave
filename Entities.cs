@@ -57,6 +57,7 @@ namespace Cave
     {
         public class EntityPersonality
         {
+            public string name;
             public int talkingSpeed;
             public int emotivity;
             public int shyness;
@@ -64,10 +65,24 @@ namespace Cave
 
             public EntityPersonality(Entity entity)
             {
+                findName(entity);
                 talkingSpeed = 25 + Abs((int)LCGxPos(entity.seed)) % 175;
                 emotivity = Abs((int)LCGxNeg(entity.seed)) % 100;
                 shyness = Abs((int)LCGyNeg(entity.seed)) % 100;
                 letterHoverSpeed = Max(0, Abs((int)LCGyPos(entity.seed)) % 8 - 4);
+            }
+            public void findName(Entity entity)
+            {
+                name = "";
+                if (entity.traits.nameArray is null) { return; }    // If no name array, put entity species as its name.
+                long seedo = entity.seed % 79461537;
+                int syllables = (int)(1 + seedo % 2 + seedo % 3);
+                for (int i = 0; i < syllables; i++)
+                {
+                    name += entity.traits.nameArray[seedo % entity.traits.nameArray.Length];
+                    seedo = LCGz(seedo);
+                }
+                name = replaceCharacterAtPosByDict(name, 0, lowToUpDict);
             }
         }
 
@@ -119,7 +134,7 @@ namespace Cave
             public float mana = 0;
             public float? fireTimer;
 
-            public EntityPersonality personality = null;
+            private EntityPersonality personality = null;
 
             public (int x, int y) homePosition = (0, 0);
 
@@ -690,7 +705,7 @@ namespace Cave
                     if (state == 10009)
                     {
                         if (targetEntity is null) { state = 1; }
-                        if (manhattanDistance((targetEntity.posX, targetEntity.posY), (posX, posY)) > maxDist)
+                        else if (manhattanDistance((targetEntity.posX, targetEntity.posY), (posX, posY)) > maxDist)
                         {
                             targetPos = (targetEntity.posX, targetEntity.posY);
                             if (!pathfindToLocation(targetPos))
@@ -743,7 +758,7 @@ namespace Cave
             }
             public void deleteFollowedPath()
             {
-                targetEntity = null;
+                // targetEntity = null;
                 isCurrentlyMovingTowardsTarget = false;
                 pathToTarget = new List<(int x, int y)>();
                 simplifiedPathToTarget = new List<(int x, int y)>();
@@ -1554,6 +1569,11 @@ namespace Cave
             {
                 if (personality is null) { personality = new EntityPersonality(this); }
                 return personality;
+            }
+            public string GetName()
+            {
+                if (personality is null) { personality = new EntityPersonality(this); }
+                return personality.name;
             }
         }
     }   

@@ -1460,7 +1460,7 @@ namespace Cave
 
                     proceed:;
                         Entity newEntity = new Entity(this, spawnPos, type);
-                        if (!newEntity.isDeadAndShouldDisappear) { screen.entitiesToAdd[newEntity.id] = newEntity; forbiddenPositions.Add(spawnPos); }
+                        if (!newEntity.isDeadAndShouldDisappear) { screen.activeEntities[newEntity.id] = newEntity; forbiddenPositions.Add(spawnPos); }
                     }
                 }
             }
@@ -2107,6 +2107,7 @@ namespace Cave
                 }
                 bitmapToExport.Save($"{currentDirectory}\\CaveData\\{screen.game.seed}\\ChunkNoise\\x{pos.x}y{pos.y}.png");
             }
+            public BiomeTraits getMainBiomeAtPos((int x, int y) posToGet) { return biomeIndex[PosMod(posToGet.x), PosMod(posToGet.y)][0].traits; }
         }
         public static void makeTheFilledChunk()
         {

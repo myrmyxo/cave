@@ -248,7 +248,7 @@ namespace Cave
                 }
                 return arrayo;
             }
-            public virtual void makeBubbleRoom((int x, int y) centerPos, int forceSize, int? minFloor = null, bool failIfNeighborsAir = true, bool failIfLiquid = true, bool failIfSolid = false)
+            public virtual void makeBubbleRoom((int x, int y) centerPos, int forceSize, int? minFloor = null, bool failIfNeighborsNotSolid = true, bool failIfLiquid = true, bool failIfSolid = false)
             {
                 int tileAmount;
                 if (forceSize == 0) { tileAmount = (int)(25 + (seed % 750)); }
@@ -271,7 +271,7 @@ namespace Cave
 
                     traits = house.screen.getTileContent(currentTile);
                     if (((minFloor != null && currentTile.y < minFloor) || traits.isLiquid && failIfLiquid) || (traits.isSolid && failIfSolid) || (house.village is null ? house.forbiddenTiles.Contains(currentTile): house.village.forbiddenTiles.Contains(currentTile))) { goto SkipToNextIteration; }
-                    if (failIfNeighborsAir)
+                    if (failIfNeighborsNotSolid)
                     {
                         foreach ((int x, int y) mod in neighbourArray)
                         {
@@ -279,7 +279,7 @@ namespace Cave
                             {
                                 posToTest = (currentTile.x + mod.x, currentTile.y + mod.y);
                                 traits = house.screen.getTileContent(posToTest);
-                                if (traits.isAir) { goto SkipToNextIteration; }
+                                if (!traits.isSolid) { goto SkipToNextIteration; }
                             }
                         }
                     }
@@ -525,6 +525,7 @@ namespace Cave
                 // House validated if the first room is validated
                 currentStructureId++;
                 if (isPartOfVillage) { village.houses[id] = this; }
+                else { commonPostStructureValidationInit(); }
 
                 newRoom.fillTiles();
                 rooms.Add(newRoom.id, newRoom);
@@ -818,6 +819,8 @@ namespace Cave
                 updateTiles();
 
                 currentStructureId++;
+                commonPostStructureValidationInit();
+
                 saveStructure();
                 addToMegaChunks();
                 addStructureToTheRightDictInTheScreen();

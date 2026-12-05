@@ -44,6 +44,13 @@ namespace Cave
 
         public static Dictionary<string, SP[]> sentenceParts = new Dictionary<string, SP[]>
         {
+            {"Inert" , new SP[] { new SP("...") } },
+            {"Bug" , new SP[] { new SP("bzz"), new SP("bzzzt"), new SP("bizzz"), new SP("buzzzz"), new SP("zzzzzzzzzzzz"), new SP("zzzz"), new SP("bzbzbzzz"), new SP("bizzzzzzz") } },
+            {"Frog" , new SP[] { new SP("ribbit"), new SP("ribibit", "!"), new SP("rib", "!"), new SP("croooaa", "!"), new SP("croa") } },
+            {"Fish" , new SP[] { new SP("blub"), new SP("blib"), new SP("bloop"), new SP("flish"), new SP("splash"), new SP("splosh") } },
+            {"Fluffer" , new SP[] { new SP("flooo"), new SP("fluuu"), new SP("fluuuuu", "!"), new SP("flouuuu"), new SP("flouuu", "...") } },
+            {"Worm" , new SP[] { new SP("..."), new SP("..."), new SP("..."), new SP("..?"), new SP("..!") } },
+
             {"BaseGreeting" , new SP[] { new SP("hi"), new SP("hello"), new SP("hey"), new SP("hey there"), new SP("hi there") } },
             {"Greeting" , new SP[] { new SP("hi"), new SP("hello"), new SP("hey"), new SP("what's up", "?"), new SP("hey there"), new SP("hi there") } },
             {"Introduction" , new SP[] { new SP("I'm"), new SP("I am"), new SP("my name is"), new SP("my name's") } },
@@ -89,7 +96,7 @@ namespace Cave
 
         public static Dictionary<int, (string text, string nextSentenceType)[]> choicesByType = new Dictionary<int, (string text, string nextSentenceType)[]>
         {
-            { 0 , new (string text, string nextSentenceType)[] { ("I'm looking for a biome", "BiomeSeekingHow"), ("I'm good", "Goodbye") } },
+            { 0 , new (string text, string nextSentenceType)[] { ("Tell me about yourself", "ThoroughIntroduction"), ("I'm looking for a biome", "BiomeSeekingHow"), ("I'm good", "Goodbye") } },
             { 1 , new (string text, string nextSentenceType)[] { ("A specific biome", "BiomeSeekingSpecific"), ("A type of biome", "BiomeSeekingByCharacteristic") } },
         };
         public static (string text, string nextSentenceType)[] biomeTypeChoices = null;
@@ -158,6 +165,8 @@ namespace Cave
                 else if (type == 5) { goodbyeSentence(previousSentence); }
                 else if (type == 6) { biomeLocalisationSentence(previousSentence); }
                 else if (type == 7) { thankYouSentence(previousSentence); }
+                else if (type == 8) { thoroughIntroductionSentence(previousSentence); }
+                else if (type == 9) { animalSentence(previousSentence); }
                 else { errorSentence(previousSentence); }
                 if (forceTextAspect == 1) { sentence = replaceAllCharactersByDict(sentence, lowToUpDict); }
                 else if (forceTextAspect == 2) { sentence = replaceAllCharactersByDict(sentence, upToLowDict); }
@@ -228,7 +237,7 @@ namespace Cave
                 }
                 else { pickSentencePart("Greeting", S, ","); }
                 pickSentencePart("Introduction", S);
-                writeElement(speaker.traits.name, S, "!");
+                writeElement(speaker.GetName() + " the " + speaker.traits.name, S, "!");
                 if (!isResponse) { pickSentencePart("NameQuestion", S, c:0.5f); }
             }
             public void introductoryReactionSentence(OneSentence previousSentence)  // type = 1
@@ -237,13 +246,13 @@ namespace Cave
                 bool isResponse = previousSentence != null && previousSentence.type == type;
                 pickSentencePart("IntroductionReaction", S);
                 if (isResponse) { pickSentencePart("Too", S); }
-                writeElement(nonSpeaker.traits.name, S, "!");
+                writeElement(nonSpeaker.GetName(), S, "!");
             }
             public void fuckOffSentence(OneSentence previousSentence)   // type = 2
             {
                 bool[] S = new bool[2] { true, false };    // 0 : Sentence ended or first sentence, force maj on next.
                 pickSentencePart("FuckOff", S);
-                writeElement(nonSpeaker.traits.name, S, c:0.7f);
+                writeElement(nonSpeaker.GetName(), S, c:0.7f);
                 writeElement("you", S);
                 pickSentencePart("InsultAdjective", S, c: 0.6f);
                 pickSentencePart("Insult", S);
@@ -266,7 +275,7 @@ namespace Cave
                 bool isResponse = previousSentence != null && previousSentence.type == type;
                 if (isResponse) { pickSentencePart("Interjection", S, c: 0.5f); }
                 pickSentencePart("BaseGreeting", S);
-                writeElement(nonSpeaker.traits.name, S, ",");
+                writeElement(nonSpeaker.GetName(), S, ",");
                 if (isResponse)
                 {
                     pickSentencePart("Fine", S, ",");
@@ -348,6 +357,36 @@ namespace Cave
                 if (isResponse) { pickSentencePart("YoureWelcome", S); }
                 else { pickSentencePart("ThankYou", S); }
             }
+            public void thoroughIntroductionSentence(OneSentence previousSentence)  // type = 8
+            {
+                bool[] S = new bool[2] { true, false };    // 0 : Sentence ended or first sentence, force maj on next.
+                writeElement("So, as you know, my name is " + speaker.GetName(), S, "!");
+                if (speaker.home != null)
+                {
+                    if (speaker.home.village != null) { writeElement("I live in a house in " + speaker.home.village.name, S, "!"); }
+                    else { writeElement("I live in a house in a " + speaker.screen.getChunkFromPixelPos(speaker.home.pos).getMainBiomeAtPos(speaker.home.pos).name + " biome", S, "!"); }
+                }
+                else { writeElement("I am homeless", S, "!"); }
+            }
+            public void animalSentence(OneSentence previousSentence)  // type = 9
+            {
+                bool[] S = new bool[2] { true, false };    // 0 : Sentence ended or first sentence, force maj on next.
+                if (speaker.traits.characteristics.Contains("Inert") || speaker.traits.characteristics.Contains("Egg") || speaker.traits.characteristics.Contains("Cocoon")) { pickSentencePart("Inert", S); return; }
+
+                string dominantCharacteristic;
+                if (speaker.traits.characteristics.Contains("Worm")) { dominantCharacteristic = "Worm"; }
+                else if (speaker.traits.characteristics.Contains("Fish")) { dominantCharacteristic = "Fish"; }
+                else if (speaker.traits.name == "Frog") { dominantCharacteristic = "Frog"; }
+                else if (speaker.traits.name == "Fluffer") { dominantCharacteristic = "Fluffer"; }
+                else if (speaker.traits.characteristics.Contains("Bug")) { dominantCharacteristic = "Bug"; }
+                else { pickSentencePart("Inert", S); return; }
+
+                int amount = 1 + rand.Next(10);
+                for (int i = 0; i < amount; i++)
+                {
+                    pickSentencePart(dominantCharacteristic, S);
+                }
+            }
             public virtual int renderSentence(Bitmap bitmap, (int x, int y) pos)
             {
                 EntityPersonality personality = speaker.GetPersonality();
@@ -422,13 +461,19 @@ namespace Cave
             {
                 (Entity one, Entity two) relationshipTuple = getRelationshipTuple(speakers[0], speakers[1]);
                 OneRelationship relationship = getOneRelationship(game, relationshipTuple.one, relationshipTuple.two);
+                bool firstMeeting = relationship is null;
+                if (firstMeeting) { relationship = new OneRelationship(relationshipTuple.one, relationshipTuple.two); }
 
-                if (relationship is null) { introductionDialogue(relationshipTuple); }
-                else
+                if (speakers[1].traits.characteristics.Contains("Sapient"))
                 {
-                    if (speakers[0] == relationshipTuple.one ? (relationship.reputation2 < 0) : (relationship.reputation1 < 0)) { hateDialogue(); }
-                    else { greetingDialogue(); }
+                    if (firstMeeting) { introductionDialogue(relationshipTuple); }
+                    else
+                    {
+                        if (speakers[0] == relationshipTuple.one ? (relationship.reputation2 < 0) : (relationship.reputation1 < 0)) { hateDialogue(); }
+                        else { greetingDialogue(); }
+                    }
                 }
+                else { animalDialogue(speakers[0] == relationshipTuple.one ? (relationship.reputation2 < 0) : (relationship.reputation1 < 0)); }
             }
             public void updateDialogue(string dialogueToAdd)
             {
@@ -437,6 +482,7 @@ namespace Cave
                 else if (dialogueToAdd == "BiomeSeekingSpecific") { biomeSeekingSpecificChoice(); }
                 else if (dialogueToAdd == "BiomeSeekingByCharacteristic") { biomeSeekingByCharacteristicChoice(); }
                 else if (dialogueToAdd == "BiomeSeeking") { biomeSeekingAnswer(); }
+                else if (dialogueToAdd == "ThoroughIntroduction") { thoroughIntroductionAnswer(); }
                 else { errorDialogue(); }
             }
             public void errorDialogue()
@@ -445,8 +491,6 @@ namespace Cave
             }
             public void introductionDialogue((Entity one, Entity two) speakerTuple)
             {
-                new OneRelationship(speakerTuple.one, speakerTuple.two);
-
                 nextSentences.Add(new OneSentence(this, speakers[0], speakers[1], 0));
                 nextSentences.Add(new OneSentence(this, speakers[1], speakers[0], 0));
                 nextSentences.Add(new OneSentence(this, speakers[0], speakers[1], 1));
@@ -482,9 +526,17 @@ namespace Cave
                 nextSentences.Add(new OneSentence(this, speakers[0], speakers[1], 7));
                 nextSentences.Add(new OneSentence(this, speakers[1], speakers[0], 7));
             }
+            public void thoroughIntroductionAnswer()
+            {
+                nextSentences.Add(new OneSentence(this, speakers[1], speakers[0], 8));
+            }
             public void hateDialogue()
             {
                 nextSentences.Add(new OneSentence(this, speakers[1], speakers[0], 2, forceTextAspect:1));
+            }
+            public void animalDialogue(bool hate)
+            {
+                nextSentences.Add(new OneSentence(this, speakers[1], speakers[0], 9, forceTextAspect: hate ? 1 : 0));
             }
         }
 
@@ -698,10 +750,12 @@ namespace Cave
                 List<TextBox> listoTextoBoxo = new List<TextBox>();
                 (string text, string nextSentenceType)[] stringoArrayo = choicesByType[type];
                 int counto = stringoArrayo.Length;
-                int i = 0;
+                int i = 2 - counto;
                 foreach ((string text, string nextSentenceType) choice in stringoArrayo)
                 {
-                    if (i == 0) { listoTextoBoxo.Add(new TextBox(dialogue.game, choice, (100, 110))); }
+                    if (i == -2) { listoTextoBoxo.Add(new TextBox(dialogue.game, choice, (100, 80))); }
+                    if (i == -1) { listoTextoBoxo.Add(new TextBox(dialogue.game, choice, (200 + (counto > 3 ? 100 : 0), 80))); }
+                    else if (i == 0) { listoTextoBoxo.Add(new TextBox(dialogue.game, choice, (100, 110))); }
                     else if (i == 1) { listoTextoBoxo.Add(new TextBox(dialogue.game, choice, (300, 110))); }
                     i++;
                 }

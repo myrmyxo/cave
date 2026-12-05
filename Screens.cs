@@ -556,7 +556,7 @@ namespace Cave
                 else if (targetEntity != null)
                 {
                     Sprites.drawSpriteOnCanvas(overlayBitmap, entitySprites[targetEntity.traits.type].bitmap, (40, 60), 4, true);
-                    drawString(overlayBitmap, "Name : " + targetEntity.traits.name, (90, 40), 1, true);
+                    drawString(overlayBitmap, "Name : " + (targetEntity.GetName() == "" ? targetEntity.traits.name : targetEntity.GetName() + " (" + targetEntity.traits.name + ")"), (90, 40), 1, true);
                     drawString(overlayBitmap, "HP : " + targetEntity.hp.ToString(), (90, 52), 1, true);
                     if (debugMode)
                     {
