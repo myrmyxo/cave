@@ -59,6 +59,8 @@ namespace Cave
 
             public OneAnimation animation = null;
 
+            public Color displayColor;
+
             // loading and unloading management
             public bool isImmuneToUnloading = false;
             public bool isErasedFromTheWorld = false;   // serves both for deletion and when creating the structure if it's not valid and doesn't get added to the world
@@ -95,6 +97,7 @@ namespace Cave
                 state = structureJson.state;
                 structureDict = arrayToFillstates(structureJson.fS);
 
+                displayColor = Color.FromArgb(100, rand.Next(256), rand.Next(256), rand.Next(256));
                 makeBitmap();
             }
             public Structure(Screens.Screen screenToPut, (int x, int y) posToPut, long seedToPut, (int type, int subType, int subSubType)? forceType, bool isPlayerGenerated = false, Dictionary<(int x, int y), (int type, int subType)> forceStructure = null)
@@ -126,6 +129,7 @@ namespace Cave
             public void commonPostStructureValidationInit()
             {
                 findStructureName();
+                displayColor = Color.FromArgb(100, rand.Next(256), rand.Next(256), rand.Next(256));
             }
             public virtual void saveStructure()
             {
@@ -150,12 +154,13 @@ namespace Cave
             {
                 if (traits.biomeVariationByType != null)
                 {
-                    BiomeTraits biomeTraits = screen.getChunkFromChunkPos(pos, true).biomeIndex[PosMod(pos.x), PosMod(pos.y)][0].traits;
+                    BiomeTraits biomeTraits = screen.getChunkFromPixelPos(pos, true).getMainBiomeAtPos(pos);
                     if (traits.biomeVariationByType.ContainsKey(biomeTraits.type)) { variateStructure(traits.biomeVariationByType[biomeTraits.type]); return true; }
                 }
                 if (traits.biomeVariationByCharacteristic != null)
                 {
-                    foreach (string characteristic in screen.getChunkFromChunkPos(pos, true).biomeIndex[PosMod(pos.x), PosMod(pos.y)][0].traits.characteristics)
+                    BiomeTraits biomeTraits = screen.getChunkFromPixelPos(pos, true).getMainBiomeAtPos(pos);
+                    foreach (string characteristic in biomeTraits.characteristics)
                     {
                         if (traits.biomeVariationByCharacteristic.ContainsKey(characteristic)) { variateStructure(traits.biomeVariationByCharacteristic[characteristic]); return true; }
                     }

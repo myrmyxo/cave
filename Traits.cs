@@ -159,7 +159,9 @@ namespace Cave
                 { (-3, 0), new TileTraits("Fairy Liquid", bCB:0.1f,
                 cR:new ColorRange(150, (105, 0, 0), (80, 0, 0), (120, 0, 0)),          Liq:true, T:true                     ) },
 
-                { (-2, -1), new TileTraits("Ice", bCB:0.2f,
+                { (-2, -2), new TileTraits("Ice Ladder Tile", bCB:0.2f,
+                cR:new ColorRange((190, 0, 0), (190, 0, 0), (230, 0, 0)), Tex:(0, 1, 1), C:true, Tr:true, S:true, St:true, iTF:true) },
+                { (-2, -1), new TileTraits("Ice Tile", bCB:0.2f,
                 cR:new ColorRange((160, 0, 0), (160, 0, 0), (200, 0, 0)),               Tr:true, S:true, St:true, iTF:true  ) },
                 { (-2, 0), new TileTraits("Water", bCB:0.2f,
                 cR:new ColorRange(130, (80, 0, 0), (80, 0, 0), (120, 0, 0)),           Liq:true                             ) },
@@ -184,6 +186,8 @@ namespace Cave
                 cR:new ColorRange((30, 0, 0), (30, 0, 0), (30, 0, 0))                                                       ) },
                 { (1, 1), new TileTraits("Dense Rock", bCB:0.2f,
                 cR:new ColorRange((10, 0, 0), (10, 0, 0), (10, 0, 0))                                                       ) },
+                { (1, 2), new TileTraits("Dense Rock Ladder Tile", bCB:0.2f,
+                cR:new ColorRange((0, 0, 0), (0, 0, 0), (0, 0, 0)),               Tex:(0, 1, 1), C:true, St:true            ) },
 
                 { (2, 0), new TileTraits("Dirt", bCB:0.3f,
                 cR:new ColorRange((110, 0, 0), (55, 0, 0), (30, 0, 0))                                                      ) },
@@ -211,6 +215,10 @@ namespace Cave
                 cR:new ColorRange((240, 0, 0), (230, 0, 0), (245, 0, 0))                                                    ) },
                 { (4, 2), new TileTraits("Skin Tile", bCB:0.2f, F:(75, 250), bT:((7, 0), 5),
                 cR:new ColorRange((200, 0, 0), (150, 0, 0), (130, 0, 0))                                                    ) },
+                { (4, 3), new TileTraits("Flesh Ladder Tile", bCB:0.2f,
+                cR:new ColorRange((95, 0, 0), (10, 0, 0), (20, 0, 0)),            Tex:(0, 1, 1), C:true, St:true            ) },
+                { (4, 4), new TileTraits("Bone Ladder Tile", bCB:0.2f,
+                cR:new ColorRange((190, 0, 0), (195, 0, 0), (210, 0, 0)),         Tex:(0, 1, 1), C:true, St:true            ) },
 
                 { (5, 0), new TileTraits("Mold Tile", bCB:0.1f, F:(15, 60), bT:((7, 0), 5),
                 cR:new ColorRange((50, 0, 0), (50, 0, 0), (100, 0, 0)),           Tex:(1, 1, 0), B:true                     ) },
@@ -265,6 +273,8 @@ namespace Cave
                 cR:new ColorRange((130, 0, 0), (60, 0, 0), (30, 0, 0)),                     Tex:(3, 16, 0)                  ) },
                 { (12, 1), new TileTraits("Gingerbread Crust Tile", bCB:0.1f,
                 cR:new ColorRange((70, 0, 0), (40, 0, 0), (35, 0, 0)),                      Tex:(3, 64, 0)                  ) },
+                { (12, 2), new TileTraits("Gingerbread Crust Ladder Tile", bCB:0.1f,
+                cR:new ColorRange((35, 0, 0), (5, 0, 0), (0, 0, 0)),                        Tex:(0, 1, 1), C:true, St:true  ) },
 
                 { (13, 0), new TileTraits("Honeycomb Tile", bCB:0.1f,
                 cR:new ColorRange((230, 0, 0), (180, 0, 0), (65, 0, 0)),                    Tex:(7, 8, 5)                   ) },
@@ -534,13 +544,13 @@ namespace Cave
                 { (0, 0), new EntityTraits("Fairy",           4,  ((-3, 0, 0), 1),      //  --> Fairy Liquid
                 new ColorRange((130, 50, 30), (130, -50, 30), (210, 0, 30)), C:new string[]{ "Sapient", "Fairy" }, lR:7, wT:(0, (0, 0), 0.02165f, 0.75f, (false, (50, 220, 220, 200))),
                 iW:1, iA:1, iG:3) },
-                { (0, 1), new EntityTraits("ObsidianFairy",   10, ((-3, 0, 0), 1),      //  --> Fairy Liquid
+                { (0, 1), new EntityTraits("Obsidian Fairy",   10, ((-3, 0, 0), 1),      //  --> Fairy Liquid
                 new ColorRange((30, 0, 30), (30, 0, 30), (30, 0, 30)), C:new string[]{ "Sapient", "Fairy" }, lR:7, wT:(0, (0, 0), 0.02165f, 0.75f, (false, (50, 0, 0, 0))),
                 iW:1, iA:1, iG:3) },
-                { (0, 2), new EntityTraits("FrostFairy",      4 , ((-3, 0, 0), 1),      //  --> Fairy Liquid
+                { (0, 2), new EntityTraits("Frost Fairy",      4 , ((-3, 0, 0), 1),      //  --> Fairy Liquid
                 new ColorRange((200, 25, 30), (200, 25, 30), (225, 0, 30)), C:new string[]{ "Sapient", "Frost", "Fairy" }, lR:7, wT:(0, (0, 0), 0.02165f, 0.75f, (false, (50, 255, 255, 255))),
                 iW:1, iA:1, iG:3) },
-                { (0, 3), new EntityTraits("SkeletonFairy",   15, ((8, 1, 3), 1),       //  --> Bone
+                { (0, 3), new EntityTraits("Skeleton Fairy",   15, ((8, 1, 3), 1),       //  --> Bone
                 new ColorRange((210, 0, 20), (210, 0, 20), (190, 20, 20)), C:new string[]{ "Sapient", "Fairy" }, lR:7, wT:(0, (0, 0), 0.02165f, 0.75f, (false, (50, 230, 230, 230))),
                 iW:1, iA:1, iG:3, RsA:true, RsF:true) },
 
@@ -551,20 +561,20 @@ namespace Cave
                 { (2, 0), new EntityTraits("Fish",            2,  ((8, 0, 3), 1),       //  --> Flesh
                 new ColorRange((190, 0, 30), (80, -50, 30), (80, 50, 30)), C:new string[]{ "Animal", "Aquatic", "Fish" }, wT:(1, (0, 0), 0.01865f, 0.05f, (true, (-205, 50, 50, 50))),
                 iW:2, oG:1, iG:1, jC:0.01f, RsA:true, RsF:true) },
-                { (2, 1), new EntityTraits("SkeletonFish",    2,  ((8, 1, 3), 1),       //  --> Bone
+                { (2, 1), new EntityTraits("Skeleton Fish",    2,  ((8, 1, 3), 1),       //  --> Bone
                 new ColorRange((210, 0, 20), (210, 0, 20), (190, 20, 20)), C:new string[]{ "Animal", "Aquatic", "Undead", "Fish" },
                 iW:2, oG:1, iG:1, jC:0.01f, RsA:true, RsF:true) },
                 { (2, 2), new EntityTraits("Pufferfish",      2,  ((8, 0, 3), 1),       //  --> Flesh
                 new ColorRange((190, 0, 30), (80, -50, 30), (80, 50, 30)), C:new string[]{ "Animal", "Aquatic", "Fish" },
                 iW:2, oG:1, iG:1, jC:0.01f, RsA:true, RsF:true) },
 
-                { (3, 0), new EntityTraits("HornetEgg",       2,  ((8, 0, 3), 1),       //  --> Flesh
+                { (3, 0), new EntityTraits("Hornet Egg",       2,  ((8, 0, 3), 1),       //  --> Flesh
                 new ColorRange((205, 10, 30), (205, 10, 30), (235, 0, 30)), C:new string[]{ "Animal", "Egg", "Bug", "Insect" },
                 iW:1) },
-                { (3, 1), new EntityTraits("HornetLarva",     3,  ((8, 0, 3), 1),       //  --> Flesh   
+                { (3, 1), new EntityTraits("Hornet Larva",     3,  ((8, 0, 3), 1),       //  --> Flesh   
                 new ColorRange((180, 10, 30), (180, 10, 30), (160, 0, 30)), C:new string[]{ "Animal", "Larva", "Bug", "Insect" },
                 iW:1, oW:2, iA:0, oG:1, iG:1, jC:0.01f) },
-                { (3, 2), new EntityTraits("HornetCocoon",    20, ((8, 0, 3), 1),       //  --> Flesh   
+                { (3, 2), new EntityTraits("Hornet Cocoon",    20, ((8, 0, 3), 1),       //  --> Flesh   
                 new ColorRange((120, 10, 30), (120, 10, 30), (20, 0, 20)), C:new string[]{ "Animal", "Cocoon", "Bug", "Insect" },
                 iW:1) },
                 { (3, 3), new EntityTraits("Hornet",          6,  ((8, 0, 3), 1),       //  --> Flesh
@@ -635,7 +645,7 @@ namespace Cave
                 dT:new HashSet<(int type, int subType)>{ (8, 0), (8, 1), (8, 2), (8, 3), (8, 4), (9, 0), (9, 1), (9, 2), (9, 3), (9, 4), },
                 iW:3, oW:2, iA:0, oG:3, iG:2) },
 
-                { (5, 0), new EntityTraits("WaterSkipper",    3,  ((8, 0, 3), 1),       //  --> Flesh
+                { (5, 0), new EntityTraits("Water Skipper",    3,  ((8, 0, 3), 1),       //  --> Flesh
                 new ColorRange((110, 0, 30), (110, 0, 30), (140, 20, 30)), C:new string[]{ "Animal", "Aquatic", "Bug", "Insect" },
                 iW:1, oW:1, iA:0, oG:1, iG:1, jC:0.05f, tICSO:new HashSet<(int type, int subType)>{ (-2, 0) }) },
 
@@ -3354,7 +3364,7 @@ namespace Cave
                 C:new string[]{ "Flesh" },                           // Flesh Vine       Flesh Tendril
                 lT:(-7, 0), tT:(4, 0),
                 tFT:new TerrainFeaturesTraits[]{ famousTFT["Skin40"] }) },
-                { (200, 1), new BiomeTraits("FleshForest",          (Color.DarkRed.R + 20, Color.DarkRed.G - 20, Color.DarkRed.B - 20), null, (Color.FromArgb(175, 15, 30), Color.FromArgb(140, 5, 30), 1),
+                { (200, 1), new BiomeTraits("Flesh Forest",         (Color.DarkRed.R + 20, Color.DarkRed.G - 20, Color.DarkRed.B - 20), null, (Color.FromArgb(175, 15, 30), Color.FromArgb(140, 5, 30), 1),
                                                                      // Carnal           Nematode
                 new ((int type, int subType) type, float percentage)[]{ ((200, 0), 100), ((201, 0), 100), },
                 new ((int type, int subType) type, float percentage)[]{ ((200, 0), 300), ((200, 1), 300), ((200, 2), 50), ((200, 3), 50) },
@@ -3393,14 +3403,14 @@ namespace Cave
                                                                      // Nematode
                 new ((int type, int subType) type, float percentage)[]{ ((201, 0), 200), },
                 new ((int type, int subType) type, float percentage)[]{ },
-                C:new string[]{ "Ocean", "Blood" },
+                C:new string[]{ "Flesh", "Ocean", "Blood" },
                 cT:(0, 3), txT:(0, 0), sT:1, tT:(4, 0), fT:(-6, 0),
                 tFT:new TerrainFeaturesTraits[]{ famousTFT["Bone"] }) },
                 { (202, 1), new BiomeTraits("Acid Ocean",           (Color.YellowGreen.R, Color.YellowGreen.G, Color.YellowGreen.B), null, (Color.FromArgb(130, 190, 30), Color.FromArgb(100, 155, 10), 3),
                                                                      // Nematode
                 new ((int type, int subType) type, float percentage)[]{ ((201, 0), 100), },
                 new ((int type, int subType) type, float percentage)[]{ },
-                C:new string[]{ "Ocean", "Acid" },
+                C:new string[]{ "Flesh", "Ocean", "Acid" },
                 cT:(0, 3), txT:(0, 0), sT:1, tT:(4, 0), fT:(-7, 0), cL:1,
                 tFT:new TerrainFeaturesTraits[] { famousTFT["Bone"] }) },
 
@@ -3618,20 +3628,26 @@ namespace Cave
             public Dictionary<(int type, int subType), (int type, int subType)> biomeDependantFillType;
             public Dictionary<(int type, int subType), (int type, int subType)> dimensionDependantFillType;
 
+            public HashSet<(int type, int subType)> tileNeededToSpawn;
+
             // Village only shit
             public (int type, int subType, int subSubType)? houseType;
+            public (int baseValue, int variation)? amountOfHouses;
 
             // House only shit
             public bool isWaterHouse;
+            public (int type, int subType) ladderType;
             public (int type, int subType) pilotiType;
+            public ((int type, int subType) type, (int baseValue, int variation) amount)[] entitiesToSpawn;
 
             // Name shit
             public (string pre, string post)? nameAdditions;
 
             public StructureTraits(string namee, bool iD = false, bool iH = false, bool iV = false, bool iN = false, (int type, int subType)? bFT = null, bool tBTTAFT = false,
                 Dictionary<(int x, int y), (int type, int subType, int subSubType)> bVBT = null, Dictionary<string, (int type, int subType, int subSubType)> bVBC = null,
-                Dictionary<(int type, int subType), (int type, int subType)> bDFT = null, Dictionary<(int type, int subType), (int type, int subType)> dDFT = null,
-                (int type, int subType, int subSubType)? hT = null, bool iWH = false, (int type, int subType)? pT = null, (string pre, string post)? nA = null)
+                Dictionary<(int type, int subType), (int type, int subType)> bDFT = null, Dictionary<(int type, int subType), (int type, int subType)> dDFT = null, HashSet<(int type, int subType)> tNTS = null,
+                (int type, int subType, int subSubType)? hT = null, (int baseValue, int variation)? aOH = null, bool iWH = false, (int type, int subType)? lT = null, (int type, int subType)? pT = null,
+                ((int type, int subType) type, (int baseValue, int variation) amount)[] eTS = null, (string pre, string post)? nA = null)
             {
                 name = namee;
                 isHouse = iH;
@@ -3647,9 +3663,15 @@ namespace Cave
                 biomeDependantFillType = bDFT;
                 dimensionDependantFillType = dDFT;
 
+                tileNeededToSpawn = tNTS;
+
                 houseType = hT;
+                amountOfHouses = aOH;
+
                 isWaterHouse = iWH;
-                pilotiType = pT ?? baseFillType;
+                ladderType = lT ?? (3, 4);
+                pilotiType = pT ?? (3, 3);
+                entitiesToSpawn = eTS;
 
                 nameAdditions = nA;
             }
@@ -3674,12 +3696,28 @@ namespace Cave
                 { (3, 0, 0), new StructureTraits("Living Dimension Entry Portal", iD:true) },
                 { (3, 0, 1), new StructureTraits("Living Dimension Exit Portal", iD:true) },
                 { (4, 0, 0), new StructureTraits("Hornet Nest", iN:true) },
-                { (5, 0, 0), new StructureTraits("Fairy Village", iV:true, hT:(6, 0, 0), nA:("", " Village"),
-                bVBC: new Dictionary<string, (int type, int subType, int subSubType)> { { "Wetland", (5, 1, 0) } } )},
-                { (5, 1, 0), new StructureTraits("Bog Fairy Village", iV:true, hT:(6, 1, 0), nA:("", " Village")) },
-                { (6, 0, 0), new StructureTraits("Fairy House", iH:true, bFT:(3, 1),
-                bVBC: new Dictionary<string, (int type, int subType, int subSubType)> { { "Wetland", (6, 1, 0) } } )},
-                { (6, 1, 0), new StructureTraits("Bog Fairy House", iH:true, bFT:(3, 1), iWH:true, pT:(3, 3)) },
+
+                { (5, 0, 0), new StructureTraits("Fairy Village", iV:true, hT:(6, 0, 0), aOH:(2, 8), nA:("", " Village"),
+                bVBC: new Dictionary<string, (int type, int subType, int subSubType)> { { "Wetland", (5, 1, 0) }, { "Frozen", (5, 2, 0) }, { "Obsidian", (5, 3, 0) }, { "Desert", (5, 4, 0) }, { "Flesh", (5, 200, 0) }, { "Bone", (5, 201, 0) } },
+                bVBT: new Dictionary<(int x, int y), (int type, int subType, int subSubType)> { { (300, 1), (5, 300, 0) } } )},
+                { (5, 1, 0), new StructureTraits("Bog Fairy Village", iV:true, hT:(6, 1, 0), aOH:(2, 6), nA:("", " Village")) },
+                { (5, 2, 0), new StructureTraits("Frost Fairy Village", iV:true, tNTS:new HashSet<(int type, int subType)> { (-2, -1) }, hT:(6, 2, 0), aOH:(2, 3), nA:("", " Village")) },
+                { (5, 3, 0), new StructureTraits("Obsidian Fairy Village", iV:true, hT:(6, 3, 0), aOH:(2, 3), nA:("", " Village")) },
+                { (5, 4, 0), new StructureTraits("Desert Fairy Village", iV:true, hT:(6, 4, 0), aOH:(2, 5), nA:("", " Village")) },
+                { (5, 200, 0), new StructureTraits("Carnal Village", iV:true, hT:(6, 200, 0), aOH:(2, 13), nA:("", " Village")) },
+                { (5, 201, 0), new StructureTraits("Skeletal Village", iV:true, hT:(6, 201, 0), aOH:(4, 4), nA:("", " Village")) },
+                { (5, 300, 0), new StructureTraits("Gingerbread Village", iV:true, tNTS:new HashSet<(int type, int subType)> { (12, 0), (12, 1) }, hT:(6, 300, 0), aOH:(2, 3), nA:("", " Village")) },
+
+                { (6, 0, 0), new StructureTraits("Fairy House", iH:true, bFT:(3, 1), eTS:new ((int type, int subType) type, (int baseValue, int variation) amount)[]{ ((0, 0), (1, 2)) },
+                bVBC: new Dictionary<string, (int type, int subType, int subSubType)> { { "Wetland", (6, 1, 0) }, { "Frozen", (6, 2, 0) }, { "Obsidian", (6, 3, 0) }, { "Desert", (6, 4, 0) }, { "Flesh", (6, 200, 0) }, { "Bone", (6, 201, 0) } },
+                bVBT: new Dictionary<(int x, int y), (int type, int subType, int subSubType)> { { (300, 1), (6, 300, 0) } } )},
+                { (6, 1, 0), new StructureTraits("Bog Fairy House", iH:true, bFT:(3, 1), iWH:true, eTS:new ((int type, int subType) type, (int baseValue, int variation) amount)[]{ ((0, 0), (1, 1)) }) },
+                { (6, 2, 0), new StructureTraits("Frost Fairy House", iH:true, bFT:(-2, -1), lT:(-2, -2), tNTS:new HashSet<(int type, int subType)> { (-2, -1) }, eTS:new ((int type, int subType) type, (int baseValue, int variation) amount)[]{ ((0, 2), (1, 1)) }) },
+                { (6, 3, 0), new StructureTraits("Obsidian Fairy House", iH:true, bFT:(1, 1), lT:(1, 2), eTS:new ((int type, int subType) type, (int baseValue, int variation) amount)[]{ ((0, 1), (1, 1)) }) },
+                { (6, 4, 0), new StructureTraits("Desert Fairy House", iH:true, tBTTAFT:true, lT:(1, 2), eTS:new ((int type, int subType) type, (int baseValue, int variation) amount)[]{ ((0, 1), (1, 1)) }) },
+                { (6, 200, 0), new StructureTraits("Carnal House", iH:true, bFT:(4, 0), lT:(4, 3), eTS:new ((int type, int subType) type, (int baseValue, int variation) amount)[]{ ((200, 0), (2, 3)) }) },
+                { (6, 201, 0), new StructureTraits("Skeletal House", iH:true, bFT:(4, 1), lT:(4, 4), eTS:new ((int type, int subType) type, (int baseValue, int variation) amount)[]{ ((200, 1), (2, 3)) }) },
+                { (6, 300, 0), new StructureTraits("Gingerbread House", iH:true, bFT:(12, 1), lT:(12, 2), tNTS:new HashSet<(int type, int subType)> { (12, 0), (12, 1) }, eTS:new ((int type, int subType) type, (int baseValue, int variation) amount)[]{ ((300, 0), (1, 1)) }) },
             };
 
             foreach ((int type, int subType, int subSubType) key in structureTraitsDict.Keys) { structureTraitsDict[key].type = key; }

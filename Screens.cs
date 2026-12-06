@@ -313,7 +313,7 @@ namespace Cave
                 foreach (Screen screen in loadedScreens.Values) { screen.chunkLoadingPoints = new Dictionary<(int x, int y), int>(); }
                 makeChunkLoadingPoints(new HashSet<int>(), playerScreen.game.effectiveRadius);
 
-                BaseTraits thingPointedAt = null;
+                (BaseTraits traits, TileTraits foregroundTile, TileTraits backgroundTile) thingPointedAt = (null, null, null);
                 List<int> dimensionsToUnload = new List<int>();
                 foreach (Screen screen in loadedScreens.Values.ToArray())
                 {
@@ -461,7 +461,7 @@ namespace Cave
                 
                 screenMousePosition = (player.camPosX - zoomLevel + mousePosition.x - 1, player.camPosY - zoomLevel + mousePosition.y - 1);
             }
-            public BaseTraits findMouseTarget(Bitmap gameBitmap, PictureBox gamePictureBox, Screen playerScreen, Player player)
+            public (BaseTraits traits, TileTraits foregroundTile, TileTraits backgroundTile) findMouseTarget(Bitmap gameBitmap, PictureBox gamePictureBox, Screen playerScreen, Player player)
             {
                 Chunk targetedChunk = playerScreen.getChunkFromPixelPos(screenMousePosition);
 
@@ -475,16 +475,16 @@ namespace Cave
                         if (Abs(entity.posX - screenMousePosition.x) <= 2 && Abs(entity.posY - screenMousePosition.y) <= 2)
                         {
                             targetEntity = entity;
-                            return entity.traits;
+                            return (entity.traits, null, null);
                         }
                     }
                 }
-                foreach (Entity entity in targetedChunk.entityList) { if ((entity.posX, entity.posY) == screenMousePosition) { return entity.traits; } }
+                foreach (Entity entity in targetedChunk.entityList) { if ((entity.posX, entity.posY) == screenMousePosition) { return (entity.traits, null, null); } }
                 foreach (Plant plant in targetedChunk.plants.Values)
                 {
-                    if (plant.returnAllPlantElementsWhichMaterialsAtPos(screenMousePosition).Count > 0) { return plant.traits; }
+                    if (plant.returnAllPlantElementsWhichMaterialsAtPos(screenMousePosition).Count > 0) { return (plant.traits, null, null); }
                 }
-                return playerScreen.getTileContent(screenMousePosition);
+                return playerScreen.getFullTileContent(screenMousePosition);
             }
             public void updateCurrentDialogue(Player player)
             {
@@ -533,7 +533,7 @@ namespace Cave
             {
                 Sprites.drawSpriteOnCanvas(overlayBitmap, cursorSprite.bitmap, overlayMousePosition, 4, true);
             }
-            public void drawOverlay(PictureBox overlayPictureBox, Player player, BaseTraits thingPointedAt)
+            public void drawOverlay(PictureBox overlayPictureBox, Player player, (BaseTraits traits, TileTraits foregroundTile, TileTraits backgroundTile) thingPointedAt)
             {
                 overlayPictureBox.Image = overlayBitmap;
                 Sprites.drawSpriteOnCanvas(overlayBitmap, overlayBackground.bitmap, (0, 0), 4, false);
@@ -569,20 +569,27 @@ namespace Cave
                 }
                 else
                 {
+                    BaseTraits traitsToDraw = thingPointedAt.traits;
+                    int thingPointedAtLayer = 0;
                     Dictionary<(int type, int subType), OneSprite> dictToUse = null;
-                    if (thingPointedAt.megaType == 0)
+                    if (thingPointedAt.traits.megaType == 0)
                     {
-                        if (thingPointedAt.type == (0, 0)) { goto Skip; }
+                        if (!thingPointedAt.foregroundTile.isAir && !foregroundHidingPositions.Contains(screenMousePosition)) { traitsToDraw = thingPointedAt.foregroundTile; thingPointedAtLayer = 1; }
+                        else if (!((TileTraits)thingPointedAt.traits).isAir) { traitsToDraw = thingPointedAt.traits; }
+                        else if (!thingPointedAt.backgroundTile.isAir) { traitsToDraw = thingPointedAt.backgroundTile; thingPointedAtLayer = -1; }
+                        else if (thingPointedAt.traits.type == (0, 0)) { goto Skip; }   // If all 3 are Air, and fillStates not smth like Airror, don't draw anything
                         dictToUse = tileSprites;
                     }
-                    else if (thingPointedAt.megaType == 1) { dictToUse = entitySprites; }
-                    else if (thingPointedAt.megaType == 2) { dictToUse = plantSprites; }
-                    else if (thingPointedAt.megaType == 3) { dictToUse = materialSprites; }
-                    else if (thingPointedAt.megaType == 4) { dictToUse = toolsSprites; }
-                    else if (thingPointedAt.megaType == 5) { dictToUse = attacksSprites; }
+                    else if (traitsToDraw.megaType == 1) { dictToUse = entitySprites; }
+                    else if (traitsToDraw.megaType == 2) { dictToUse = plantSprites; }
+                    else if (traitsToDraw.megaType == 3) { dictToUse = materialSprites; }
+                    else if (traitsToDraw.megaType == 4) { dictToUse = toolsSprites; }
+                    else if (traitsToDraw.megaType == 5) { dictToUse = attacksSprites; }
                     if (dictToUse is null) { Sprites.drawSpriteOnCanvas(overlayBitmap, errorSprite.bitmap, (40, 60), 4, true); }
-                    else { Sprites.drawSpriteOnCanvas(overlayBitmap, dictToUse[thingPointedAt.type].bitmap, (40, 60), 4, true); }
-                    drawString(overlayBitmap, "Name : " + thingPointedAt.name, (90, 40), 1, true);
+                    else { Sprites.drawSpriteOnCanvas(overlayBitmap, dictToUse[traitsToDraw.type].bitmap, (40, 60), 4, true); }
+
+                    string layerText = thingPointedAtLayer == 1 ? " (Foreground)" : (thingPointedAtLayer == -1 ? " (Background)" : "");
+                    drawString(overlayBitmap, "Name : " + traitsToDraw.name + layerText, (90, 40), 1, true);
                 }
             Skip:;
                 drawOverlayMouseCursors(overlayBitmap);
@@ -1326,10 +1333,11 @@ namespace Cave
                 if (traits is null || traits.containsDarkBiomes) { addFireToLightPositions(lightPositions); }
 
                 drawChunkEffectsOnScreen(gameBitmap, camPos, isPngToBeExported);
+                findForegroundHiding();
                 if (!debugMode)
                 {
                     drawChunkForegroundOnScreen(foregroundBitmap, camPos, isPngToBeExported);
-                    findForegroundHiding(foregroundBitmap, camPos);
+                    applyForegroundHiding(foregroundBitmap, camPos);
                     pasteImage(gameBitmap, foregroundBitmap, (0, 0), (0, 0));
                 }
                 if (traits is null || traits.containsDarkBiomes) { drawLightOnScreen(gameBitmap, lightBitmap, camPos, lightPositions); }
@@ -1677,12 +1685,14 @@ namespace Cave
             public void drawVillageDebugOnScreen(Bitmap gameBitmap, (int x, int y) camPos, Village village)
             {
                 if (village == null) { return; }
-                foreach (House house in village.houses.Values) { drawHouseDebugOnScreen(gameBitmap, camPos, house); }
+                Color? colorToUse = null;
+                if (timeElapsed % 1 <= 0.2f) { colorToUse = village.displayColor; }
+                foreach (House house in village.houses.Values) { drawHouseDebugOnScreen(gameBitmap, camPos, house, colorToUse); }
             }
-            public void drawHouseDebugOnScreen(Bitmap gameBitmap, (int x, int y) camPos, House house)
+            public void drawHouseDebugOnScreen(Bitmap gameBitmap, (int x, int y) camPos, House house, Color? forceDisplayColor = null)
             {
                 if (house == null) { return; }
-                foreach ((int x, int y) posToDrawAt in house.tiles) { drawPixel(gameBitmap, house.displayColor, posToDrawAt, camPos); }
+                foreach ((int x, int y) posToDrawAt in house.tiles) { drawPixel(gameBitmap, forceDisplayColor ?? house.displayColor, posToDrawAt, camPos); }
                 foreach ((int x, int y) posToDrawAt in house.borders) { drawPixel(gameBitmap, Color.FromArgb(100, Color.Black), posToDrawAt, camPos); }
                 foreach ((int x, int y) posToDrawAt in house.entrances) { drawPixel(gameBitmap, Color.FromArgb(100, Color.White), posToDrawAt, camPos); }
                 foreach ((int x, int y) posToDrawAt in house.cosmeticTiles) { drawPixel(gameBitmap, Color.FromArgb(100, Color.Gray), posToDrawAt, camPos); }
@@ -1787,7 +1797,7 @@ namespace Cave
                     xOffset -= 120;
                 }
             }
-            public void findForegroundHiding(Bitmap foregroundBitmap, (int x, int y) camPos)
+            public void findForegroundHiding()
             {
                 Player player = game.playerList[0];
                 (float x, float y) poso = (player.posX + 0.5f, player.posY + 0.5f);
@@ -1812,7 +1822,9 @@ namespace Cave
                 }
 
                 foreach (((float x, float y) pos, (float x, float y) angle, (int lives, bool lifeLoss) life) value in modsToTest) { player.rayCast(visitedChunks, value, 35, foregroundHidingPositions: game.foregroundHidingPositions); }
-
+            }
+            public void applyForegroundHiding(Bitmap foregroundBitmap, (int x, int y) camPos)
+            {
                 int ii;
                 int jj;
                 foreach ((int x, int y) pos in game.foregroundHidingPositions)
@@ -1885,6 +1897,12 @@ namespace Cave
                     count++;
                 }
                 return count;
+            }
+            public (TileTraits tileTraits, TileTraits foregroundTile, TileTraits backgroundTile) getFullTileContent((int x, int y) pos, bool forceMaturityLevelOne = true, bool onlyGetIfFullyLoaded = false)
+            {
+                if (onlyGetIfFullyLoaded && !loadedChunks.ContainsKey(ChunkIdx(pos))) { return (getTileTraits((0, -1)), getTileTraits((0, -1)), getTileTraits((0, -1))); }
+                Chunk chunk = getChunkFromPixelPos(pos, forceMaturityLevelOne: forceMaturityLevelOne);
+                return (chunk.fillStates[PosMod(pos.x), PosMod(pos.y)], chunk.foregroundFillStates[PosMod(pos.x), PosMod(pos.y)], chunk.backgroundFillStates[PosMod(pos.x), PosMod(pos.y)]);
             }
             public TileTraits getTileContent((int x, int y) pos, bool forceMaturityLevelOne = true, bool onlyGetIfFullyLoaded = false, int layer = 0)
             {
