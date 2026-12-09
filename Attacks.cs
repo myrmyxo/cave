@@ -185,9 +185,9 @@ namespace Cave
                     if (state > 0) { pos = (pos.x, pos.y - 1); }
                     if (screen.getTileContent(pos).isSolid)
                     {
-                        if (screen.getTileContent((pos.x, pos.y + 1)).isAir)
-                        {
-                            Plant newPlant = new Plant(screen, (pos.x, pos.y + 1), (0, 1 + rand.Next(2)));
+                        if (!screen.getTileContent((pos.x, pos.y + 1)).isSolid)
+                        {;
+                            Plant newPlant = new Plant(screen, (pos.x, pos.y + 1), getRandomKey(plantTraitsDict));
                             if (!newPlant.isDeadAndShouldDisappear) { screen.activePlants[newPlant.id] = newPlant; }
                         }
                         finishAttack();

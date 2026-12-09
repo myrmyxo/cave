@@ -3382,14 +3382,14 @@ namespace Cave
                 new ((int type, int subType) type, float percentage)[]{ ((202, 0), 100),  ((201, 0), 100), },
                 new ((int type, int subType) type, float percentage)[]{ ((202, 0), 1000) },
                 C:new string[]{ "Flesh", "Forest", "Hair" },         // Body Hair
-                cT:(1, 0), lT:(-6, 0), tT:(4, 0), cW:2.5f,
+                cT:(1, 0), txT:(0, 0), lT:(-6, 0), tT:(4, 0), cW:2.5f,
                 tFT:new TerrainFeaturesTraits[]{ famousTFT["Skin90"] }) },
                 { (200, 4), new BiomeTraits("Long Hair Forest",     (Color.DarkRed.R - 20, Color.DarkRed.G - 50, Color.DarkRed.B - 70), null, (Color.FromArgb(150, 15, 20), Color.FromArgb(55, 40, 30), 4),
                                                                      // Louse             Nematode
                 new ((int type, int subType) type, float percentage)[]{ ((202, 0), 100),  ((201, 0), 100), },
                 new ((int type, int subType) type, float percentage)[]{ ((202, 1), 1000) },
                 C:new string[]{ "Flesh", "Forest", "Hair" },         // Long Hair
-                cT:(1, 0), lT:(-6, 0), tT:(4, 0), cW:2.5f,
+                cT:(1, 0), txT:(0, 0), lT:(-6, 0), tT:(4, 0), cW:2.5f,
                 tFT:new TerrainFeaturesTraits[]{ famousTFT["Skin75"] }) },
 
                 { (201, 0), new BiomeTraits("Bone",                 (Color.White.R, Color.White.G, Color.White.B), null, (Color.FromArgb(195, 200, 205), null, 0),

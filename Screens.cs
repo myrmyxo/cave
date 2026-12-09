@@ -543,6 +543,14 @@ namespace Cave
                 
                 drawInventory(player.screen.game, player.inventoryQuantities, player.inventoryElements, player.inventoryCursor);
 
+                if (debugMode)
+                {
+                    (BiomeTraits traits, int percentage)[] biomeArray = player.screen.getChunkFromPixelPos(screenMousePosition).getBiomeArrayAtPos(screenMousePosition);
+                    string stringToPrint = "Biomes : ";
+                    foreach ((BiomeTraits traits, int percentage) tuple in biomeArray) { stringToPrint += "(" + tuple.traits.name + ":" + tuple.percentage / 10 + "%)"; }
+                    drawString(overlayBitmap, stringToPrint, (90, 28), 1, true);
+                }
+
                 if (currentDialogue != null)
                 {
                     currentDialogue.renderSpeakerSprite(overlayBitmap, (40, 60));
@@ -1311,12 +1319,7 @@ namespace Cave
                 if (specificDebugTestPress)
                 {
                     drawChunkScoresOnScreen(gameBitmap, camPos, isPngToBeExported);
-
-                    Bitmap finalBitmap2 = game.finalBitmap;
-                    if (game.PNGmultiplicator > 1) { pasteImage(finalBitmap2, gameBitmap, (0, 0), (0, 0), game.PNGmultiplicator); }
-
-                    finalBitmap2.RotateFlip(RotateFlipType.RotateNoneFlipY);
-                    return finalBitmap2;
+                    return gameBitmap;
                 }
 
                 List<(int x, int y, int radius, Color color)> lightPositions = new List<(int x, int y, int radius, Color color)>();

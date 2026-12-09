@@ -503,7 +503,7 @@ namespace Cave
                 }
                 return stateArray;
             }
-            public void voronoiStepTwo((float score, float threshold, float liquidScore, bool forceSolid)[,] voronoiStateArray, int[,,] terrainValues, int i, int j, ref float score1, ref float score2, ref float bound1, ref float bound2, ref bool isLiquidVoronoiTransition)
+            public void voronoiStepTwo((float score, float threshold, float liquidScore, bool forceSolid)[,] voronoiStateArray, int[,,] terrainValues, int i, int j, ref float score1, ref float score2, ref float bound1, ref float bound2, ref bool isLiquidVoronoiTransition, float mult, float separatorScore)
             {
                 (float score, float threshold, float liquidScore, bool forceSolid) item = voronoiStateArray[i, j];
 
@@ -547,6 +547,7 @@ namespace Cave
                         if (tupel.traits.fillType == liquidType && liquidType != (0, 0)) { oceanity += tupel.percentage * 0.025f; liquidVoronoiTransitionScore += tupel.percentage * 0.001f; }
                     }
                     if (liquidVoronoiTransitionScore > 0.95f && oceanity > 0) { isLiquidVoronoiTransition = true; }
+                    else if (mult <= separatorScore * 1.01f) { return; }    // Needs to be put here to allow Voronoi/Ocean transitions      <!> <!> <!> <!> <!> (it's below too !)
 
                     // Noise for variation in height of bottom of pools
                     int noiseScore = Abs((int)(terrainValues[i, j, 1] * voronoiNoisePonderation));  // Put noisescore outside to have bumps and shit in bogs
@@ -561,8 +562,10 @@ namespace Cave
                     voronoiDepthPercentage = Min(25, item.liquidScore / (voronoiDepth * 2.25f));
                     float poolSeparationScore = Max(0, 1 - maxVoronoiMult * 0.001f);
                     if (!isLiquidVoronoiTransition && voronoiDepthPercentage + poolSeparationScore >= 0.45f) { voronoiStateArray[i, j] = (item.score, item.threshold, item.liquidScore, true); score1 -= 10003; score2 -= 10003; }
-                    
                 }
+
+                if (isLiquidVoronoiTransition) { if (item.score < item.threshold) { isLiquidVoronoiTransition = false; return; } }  //      <!> <!> <!> <!> <!> (it's above too !)
+                else if (mult <= separatorScore * 1.01f) { return; }    // Needs to be put here to allow Voronoi/Ocean transitions          <!> <!> <!> <!> <!> (Here too !)
 
                 score1 += totalVoronoiMult * 0.15f * item.score;
                 score2 += totalVoronoiMult * 0.15f * item.score;
@@ -585,10 +588,10 @@ namespace Cave
                         findNoiseValues(terrainValues, 0, 1, 64);   // big slither
                         findNoiseValues(terrainValues, 2, 3, 64);   // big bubble
                         findNoiseValues(terrainValues, 3, 4, 16);   // small bubble
-                        
+
                         // derivative1 = findPerlinDerivative(terrainValues, (0, 1), (1, 0.25f));
                         derivative2 = findPerlinDerivative(terrainValues, (2, 3), (1, 0.25f));
-                        
+
                         break;
                     }
                 }
@@ -604,109 +607,130 @@ namespace Cave
                 bool[] quartileFilledArray = new bool[4];
 
                 scoreBitmap = new Bitmap(32, 32);
+
+                int typeToFill; // 0 : solid, 1 : air, 2 : liquid
+                TileTraits airTraits = getTileTraits((0, 0));
                 for (int i = 0; i < 32; i++)
                 {
                     for (int j = 0; j < 32; j++)
                     {
-                        BiomeTraits mainBiomeTraits = biomeIndex[i, j][0].traits;
+                        float mult;
+                        float caveWidth = 0;
+                        float separatorScore = 0;
+                        float antiSeparatorScore = 0;
+                        float voronoiBiomeTotalMult = 0;
+                        Dictionary<int, float> separatorDict = new Dictionary<int, float>();
+                        Dictionary<int, float> antiSeparatorDict = new Dictionary<int, float>();
+                        Dictionary<int, float> cave1TypeDict = new Dictionary<int, float>();
+                        Dictionary<int, float> cave2TypeDict = new Dictionary<int, float>();
+                        Dictionary<int, float> tex1TypeDict = new Dictionary<int, float>();
+                        Dictionary<int, float> tex2TypeDict = new Dictionary<int, float>();
+                        foreach ((BiomeTraits traits, int percentage) tupel in biomeIndex[i, j])
+                        {
+                            mult = tupel.percentage * 0.001f;
+
+                            caveWidth += mult * tupel.traits.caveWidth;
+                            if (tupel.traits.isVoronoiCave) { voronoiBiomeTotalMult += mult; }
+
+                            if (tupel.traits.caveType.one != 0) { addOrIncrementDict(cave1TypeDict, (tupel.traits.caveType.one, mult)); }
+                            if (tupel.traits.caveType.two != 0) { addOrIncrementDict(cave2TypeDict, (tupel.traits.caveType.two, mult)); }
+
+                            if (tupel.traits.textureType.one != 0) { addOrIncrementDict(tex1TypeDict, (tupel.traits.textureType.one, mult)); }
+                            if (tupel.traits.textureType.two != 0) { addOrIncrementDict(tex2TypeDict, (tupel.traits.textureType.two, mult)); }
+
+                            if (tupel.traits.isDegraded) { addOrIncrementDict(tex1TypeDict, (2, mult)); addOrIncrementDict(tex2TypeDict, (2, mult)); }
+                            if (tupel.traits.isSlimy) { addOrIncrementDict(tex1TypeDict, (3, mult)); addOrIncrementDict(tex2TypeDict, (3, mult)); }
+
+                            if (tupel.traits.separatorType != 0) { addOrIncrementDict(separatorDict, (tupel.traits.connectionLayer, mult)); }
+                            if (tupel.traits.antiSeparatorType != 0) { addOrIncrementDict(antiSeparatorDict, (tupel.traits.connectionLayer, mult)); }
+                        }
+
+                        foreach (int key in separatorDict.Keys) { separatorScore += Min(separatorDict[key], 1 - separatorDict[key]); ; }
+                        foreach (int key in antiSeparatorDict.Keys) { antiSeparatorScore += Min(antiSeparatorDict[key], 1 - antiSeparatorDict[key]); }
+                        separatorScore = Max(0, separatorScore - (antiSeparatorScore < 0.01f ? 0 : antiSeparatorScore));  // tried to fix the frozen ocean biome border but uhhhh not sure it's gonna work // IT DOESNT WORK ANYMORE I THINK ???
+
 
                         int value1 = terrainValues[i, j, 0] + (int)(0.25 * terrainValues[i, j, 1]) - 32;
                         int value2 = terrainValues[i, j, 2] + (int)(0.25 * terrainValues[i, j, 3]) - 32;
                         int mod2 = (int)(biomeValues[i, j].mod2 * 0.25);
 
-                        float mult;
                         float bound1 = 0;
                         float bound2 = 0;
                         float score1 = 0;
                         float score2 = 0;
-                        float valueModifier;
-                        Dictionary<(int separatorType, int connectionLayer), float> separatorDict = new Dictionary<(int separatorType, int connectionLayer), float>();
-                        Dictionary<(int separatorType, int connectionLayer), float> antiSeparatorDict = new Dictionary<(int separatorType, int connectionLayer), float>();
-
-                        float separatorScore = 0;
-                        float antiSeparatorScore = 0;
 
                         bool isLiquidVoronoiTransition = false;
-                        if (voronoiStateArray != null) { voronoiStepTwo(voronoiStateArray, terrainValues, i, j, ref score1, ref score2, ref bound1, ref bound2, ref isLiquidVoronoiTransition); }
+                        if (voronoiStateArray != null) { voronoiStepTwo(voronoiStateArray, terrainValues, i, j, ref score1, ref score2, ref bound1, ref bound2, ref isLiquidVoronoiTransition, voronoiBiomeTotalMult, separatorScore); }
 
-                        foreach ((BiomeTraits traits, int percentage) tupel in biomeIndex[i, j])
-                        {
-                            mult = tupel.percentage * 0.001f;
+                        if (isLiquidVoronoiTransition) { separatorScore = 0; }  // If tile is a Voronoi pool going into an ocean of the same type, don't put Separator Wall.
+                        if (separatorScore > 0.45f) { score1 -= 1000; score2 -= 1000; } // Separator Wall
 
-                            valueModifier = 0;
-                            if (tupel.traits.isDegraded) { valueModifier += 3 * mult * Max(sawBladeSeesaw(value1, 13), sawBladeSeesaw(value2, 11)); }
-                            if (tupel.traits.isSlimy) { valueModifier -= mult * Min(0, 20 * (Sin(i + mod2 * 0.3f + 0.5f, 16) + Sin(j + mod2 * 0.3f + 0.5f, 16)) - 10); }
+                        float invSeparatorScore = 0.5f / Max(0.1f, 0.5f - separatorScore); // Not sure this actually has an effect lmfao
+                        foreach (int key in cave1TypeDict.Keys) { mult = cave1TypeDict[key]; score1 += mult * findCaveFillScore(key, i, j, value1, mult, separatorScore, mod2, caveWidth, invSeparatorScore); }
+                        foreach (int key in cave2TypeDict.Keys) { mult = cave2TypeDict[key]; score2 += mult * findCaveFillScore(key, i, j, value2, mult, separatorScore, mod2, caveWidth, invSeparatorScore); }
+                        if (cave1TypeDict.Count > 0) { foreach (int key in tex1TypeDict.Keys) { mult = tex1TypeDict[key]; score1 += mult * findCaveTextureScore(key, i, j, value2, value1, mult, separatorScore, mod2); } } // Swapping of values is normal ! And testing counts allow not to apply textures when nothing is being dug (which makes weird shit appear)
+                        if (cave2TypeDict.Count > 0) { foreach (int key in tex2TypeDict.Keys) { mult = tex2TypeDict[key]; score2 += mult * findCaveTextureScore(key, i, j, value1, value2, mult, separatorScore, mod2); } } // Swapping of values is normal ! And testing counts allow not to apply textures when nothing is being dug (which makes weird shit appear) 
 
-                            if (!tupel.traits.isVoronoiCave)
-                            {
-                                score1 += mult * (findFillScore(tupel.traits, tupel.traits.caveType.one, value1, i, j, mod2) + findTextureScore(tupel.traits.textureType.one, value2) + valueModifier);   // Swapping is normal !
-                                score2 += mult * (findFillScore(tupel.traits, tupel.traits.caveType.two, value2, i, j, mod2) + findTextureScore(tupel.traits.textureType.two, value1) + valueModifier);   // Cause it needs to be an independant noise !
-                            }
-
-                            if (tupel.traits.separatorType != 0) { addOrIncrementDict(separatorDict, ((tupel.traits.separatorType, tupel.traits.connectionLayer), mult)); }
-                            if (tupel.traits.antiSeparatorType != 0) { addOrIncrementDict(antiSeparatorDict, ((tupel.traits.antiSeparatorType, tupel.traits.connectionLayer), mult)); }
-                        }
-
-                        foreach ((int separatorType, int connectionLayer) tupel in separatorDict.Keys) { separatorScore += findSeparatorScore(tupel.separatorType, separatorDict[tupel]); }
-                        foreach ((int separatorType, int connectionLayer) tupel in antiSeparatorDict.Keys) { antiSeparatorScore += findSeparatorScore(tupel.separatorType, antiSeparatorDict[tupel]); }
-                        separatorScore = Max(0, separatorScore - (antiSeparatorScore < 10 ? 0 : antiSeparatorScore));  // tried to fix the frozen ocean biome border but uhhhh not sure it's gonna work
-                        if (isLiquidVoronoiTransition) { separatorScore = 0; score1 += 0; score1 += 0; }  // If tile is a Voronoi pool going into an ocean of the same type, don't put separator to allow the junction
-                        float separatorScore2 = Max(0, 1 - separatorScore * 0.001f);
-
-                        scoreArray[i, j] = (
-                            score1 * separatorScore2 - separatorScore - bound1 * separatorScore2,
-                            score2 * separatorScore2 - separatorScore - bound2 * separatorScore2,
-                            separatorScore);
+                        scoreArray[i, j] = (score1 - bound1, score2 - bound2, separatorScore);
 
                         double maxScore = Max(scoreArray[i, j].baseScore1, scoreArray[i, j].baseScore2);
                         maxScore = 10 * Sign(maxScore) * Math.Sqrt(Abs(maxScore * 0.1f)) + maxScore * 0.05f;
                         scoreBitmap.SetPixel(i, j, ColorFromHSV(10000 - maxScore, 0.8, 0.8));
-                    }
-                }
 
-                if (updateTheTiles)
-                {
-                    TileTraits airTraits = getTileTraits((0, 0));
-                    for (int i = 0; i < 32; i++)
-                    {
-                        for (int j = 0; j < 32; j++)
+
+
+                        BiomeTraits mainBiomeTraits = biomeIndex[i, j][0].traits;
+                        if (mainBiomeTraits.scoreIsAdditive ? (scoreArray[i, j].baseScore1 + scoreArray[i, j].baseScore2 > 0) : (scoreArray[i, j].baseScore1 > 0 || scoreArray[i, j].baseScore2 > 0))
                         {
-                            BiomeTraits mainBiomeTraits = biomeIndex[i, j][0].traits;
-
-                            if (mainBiomeTraits.scoreIsAdditive ? (scoreArray[i, j].baseScore1 + scoreArray[i, j].baseScore2 > 0) : (scoreArray[i, j].baseScore1 > 0 || scoreArray[i, j].baseScore2 > 0))
+                            if (mainBiomeTraits.isVoronoiCave && voronoiStateArray[i, j].liquidScore >= 0)
                             {
-                                if (mainBiomeTraits.isVoronoiCave && voronoiStateArray[i, j].liquidScore >= 0)
-                                {
-                                    if (voronoiStateArray[i, j].forceSolid) { fillStates[i, j] = getTileTraits(mainBiomeTraits.tileType); }
-                                    else { fillStates[i, j] = getTileTraits(mainBiomeTraits.lakeType); }
-                                }
-                                else { fillStates[i, j] = getTileTraits(mainBiomeTraits.fillType); }
+                                typeToFill = voronoiStateArray[i, j].forceSolid ? 0 : 2;
                             }
-                            else { fillStates[i, j] = getTileTraits(mainBiomeTraits.tileType); quartileFilledArray[(i > 16 ? 1 : 0) + (j > 16 ? 2 : 0)] = true; }
-                            
-                            foregroundFillStates[i, j] = airTraits;
-                            backgroundFillStates[i, j] = airTraits;
+                            else { typeToFill = 1; }
                         }
+                        else { typeToFill = 0; }
+
+                        if (typeToFill == 0) { quartileFilledArray[(i > 16 ? 1 : 0) + (j > 16 ? 2 : 0)] = true; }
+                        if (!updateTheTiles) { continue; }  // These 2 lines needed to put there for salt spikes for some reason, idk why it didn't work if not LMFAO. I think they had been gone for a long time but I didn't notice lmfao
+
+                        Dictionary<(int type, int subType), int> typeToFillDict = new Dictionary<(int type, int subType), int>();
+                        if (typeToFill == 0)        // Solid
+                        {
+                            foreach ((BiomeTraits traits, int percentage) tupel in biomeIndex[i, j]) { addOrIncrementDict(typeToFillDict, (tupel.traits.tileType, tupel.percentage)); }
+                        }
+                        else if (isLiquidVoronoiTransition && mainBiomeTraits.fillType != (0, 0) && !mainBiomeTraits.isVoronoiCave) { addOrIncrementDict(typeToFillDict, ((mainBiomeTraits.fillType), 10000)); }   // Bypass system when in transition pool ! But not bypass when solid !
+                        else if (typeToFill == 1)   // Air (liquid for oceans)
+                        {
+                            foreach ((BiomeTraits traits, int percentage) tupel in biomeIndex[i, j]) { addOrIncrementDict(typeToFillDict, (tupel.traits.fillType, tupel.percentage)); }
+                        }
+                        else if (typeToFill == 2)   // Liquid (air for oceans)
+                        {
+                            foreach ((BiomeTraits traits, int percentage) tupel in biomeIndex[i, j]) { addOrIncrementDict(typeToFillDict, (tupel.traits.lakeType, tupel.percentage)); }
+                        }
+
+                        foregroundFillStates[i, j] = airTraits;
+                        fillStates[i, j] = getTileTraits(findMaxInDict(typeToFillDict));
+                        backgroundFillStates[i, j] = airTraits;
                     }
-                    applyTerrainFeatures(biomeIndex, 0);
                 }
+                if (updateTheTiles) { applyTerrainFeatures(biomeIndex, 0); }
 
                 return (derivative2, scoreArray, quartileFilledArray);
             }
-            public float findFillScore(BiomeTraits biomeTraits, int type, int value, int i, int j, int mod2)
+            public float findCaveFillScore(int type, int i, int j, int value, float mult, float separatorScore, int mod2, float caveWidth, float oMC) // oceanMultCancellor, widen caves so it doesn't look fishy
             {
-                if (type == 0) { return -999999; }                                          // 0 - nothing
-                if (type == 1) { return -Abs(value - 128) + 10 * biomeTraits.caveWidth; }   // 1 - normal slither caves
-                if (type == 2) { return value - 210 + 10 * biomeTraits.caveWidth; }         // 2 - normal bubble caves
-                if (type == 3) { return value - 138 + 10 * biomeTraits.caveWidth; }         // 3 - normal ocean 
-                if (type == 4)                                                              // 4 - obsidian biome
+                if (type == 0 || mult <= separatorScore * 1.01f) { return 0; }                              // 0 - nothing
+                if (type == 1) { return -Abs(value + separatorScore * 320 - 128) + 10 * caveWidth * oMC; }  // 1 - normal slither caves
+                if (type == 2) { return value - separatorScore * 192 - 210 + 10 * caveWidth * oMC; }        // 2 - normal bubble caves
+                if (type == 3) { return value - separatorScore * 192 - 138 + 10 * caveWidth * oMC; }        // 3 - normal ocean 
+                if (type == 4)                                                                              // 4 - obsidian biome
                 {
                     float see1 = Obs((pos.x * 32) % 64 + 64 + i + mod2 * 0.15f + 0.5f, 64);
                     float see2 = Obs((pos.y * 32) % 64 + 64 + j + mod2 * 0.15f + 0.5f, 64);
                     return 500 * (see1 + see2) - 250;
                 }
-                if (type == 5) { return Max(value - 200, 75 - value); }                     // 5 - forest biome
-                if (type == 6)                                                              // 6 - plateaus
+                if (type == 5) { return Max(value - 210, 65 - value) - separatorScore * 192 + 10 * caveWidth * oMC; }   // 5 - forest biome
+                if (type == 6)                                                                                          // 6 - plateaus
                 {
                     int plateauPos = (int)(chunkSeed % 32);
                     float plateauScore = 160 - (Abs(plateauPos - j) - 5) * 10;
@@ -730,18 +754,14 @@ namespace Cave
                     if (finalScore > 0) { finalScore += 15; }
                     return finalScore;
                 }
-                return -999999;
-            }
-            public float findTextureScore(int type, float value)
-            {
-                if (type == 0) { return 0; }                                                // 0 - nothing
-                if (type == 1) { return (2 * value) % 32; }                                 // 1 - base texture
                 return 0;
             }
-            public float findSeparatorScore(int type, float mult)
+            public float findCaveTextureScore(int type, int i, int j, int value, int otherValue, float mult, float separatorScore, int mod2)
             {
-                if (type == 0) { return 0; }                                                // 0 - nothing
-                if (type == 1) { float a = Min(mult, 1 - mult) * 50; return a * a; }        // 1 - ocean separator
+                if (type == 0 || mult <= separatorScore * 1.01f) { return 0; }                                                      // 0 - nothing
+                if (type == 1) { return (2 * value) % 32; }                                                                         // 1 - base texture
+                if (type == 2) { return 3 * Max(sawBladeSeesaw(value, 13), sawBladeSeesaw(otherValue, 11)); }                       // 2 - degraded
+                if (type == 3) { return -Min(0, 20 * (Sin(i + mod2 * 0.3f + 0.5f, 16) + Sin(j + mod2 * 0.3f + 0.5f, 16)) - 10); }   // 3 - slimy
                 return 0;
             }
             public void applyTerrainFeatures((BiomeTraits traits, int percentage)[,][] biomeTraits, int maturityLevelToApply)
@@ -879,7 +899,7 @@ namespace Cave
                         int bottom = (int)Math.Sqrt(derivative.x * derivative.x + derivative.y * derivative.y);
                         int c = Seesaw(top / (bottom > 0 ? bottom : 1), 16);
 
-                        noiseValue = Abs(4 * c) - 10 - (Max(fillScore.baseScore2, fillScore.separatorScore) + Max(0, noiseValue1 - 1200) * 0.125f);
+                        noiseValue = Abs(4 * c) - 10 - (Max(fillScore.baseScore2, fillScore.separatorScore * fillScore.separatorScore * 2500) + Max(0, noiseValue1 - 1200) * 0.125f);   // sep * sep * 2500 is mimicking the old separator score system (sep * 50) ^ 2, bc now it's just 0 to 0.5 (or up to 1 very rarely) 
                     }
                     else if (tFT.transitionRules == 6) // frost carving
                     {
@@ -2108,6 +2128,7 @@ namespace Cave
                 bitmapToExport.Save($"{currentDirectory}\\CaveData\\{screen.game.seed}\\ChunkNoise\\x{pos.x}y{pos.y}.png");
             }
             public BiomeTraits getMainBiomeAtPos((int x, int y) posToGet) { return biomeIndex[PosMod(posToGet.x), PosMod(posToGet.y)][0].traits; }
+            public (BiomeTraits traits, int percentage)[] getBiomeArrayAtPos((int x, int y) posToGet) { return biomeIndex[PosMod(posToGet.x), PosMod(posToGet.y)]; }
         }
         public static void makeTheFilledChunk()
         {
@@ -2232,16 +2253,17 @@ namespace Cave
             }
             else    // The GOOD version of the biome shit
             {
+                int oTS = 10;
                 if (dimensionType == (0, 0)) // type == 0, normal dimension
                 {
                     listo = new List<((int biome, int subBiome), int)>();
 
                     if (oceanity > 800)
                     {
-                        int oceaness = calculateBiome(ref percentageFree, oceanity, (800, 999999));   // ocean
-                        calculateAndAddBiome(listo, (8, 1), ref oceaness, temperature, (-999999, 0)); // Frozen ocean
-                        int saltness = calculateBiome(ref oceaness, salinity, (512, 999999)); // Salt ocean;
-                        calculateAndAddBiome(listo, (8, 2), ref saltness, illumination, (512, 999999)); // Algae ocean
+                        int oceaness = calculateBiome(ref percentageFree, oceanity, (800, 999999), oTS);        // ocean
+                        calculateAndAddBiome(listo, (8, 1), ref oceaness, temperature, (-999999, 0), oTS);      // Frozen ocean
+                        int saltness = calculateBiome(ref oceaness, salinity, (512, 999999), oTS);              // Salt ocean;
+                        calculateAndAddBiome(listo, (8, 2), ref saltness, illumination, (512, 999999), oTS);    // Algae ocean
                         testAddBiome(listo, (8, 3), saltness);
                         testAddBiome(listo, (8, 0), oceaness);
                     }
@@ -2307,8 +2329,8 @@ namespace Cave
                     if (temperature > 720)
                     {
                         int hotness = calculateBiome(ref percentageFree, temperature, (720, 999999));
-                        calculateAndAddBiome(listo, (1, 2), ref hotness, Min(temperature - 920, humidity - 800), (0, 999999));   // obsidian
-                        calculateAndAddBiome(listo, (1, 1), ref hotness, Min(temperature - 1040, 512 - oceanity), (0, 999999));   // lava ocean
+                        calculateAndAddBiome(listo, (1, 2), ref hotness, Min(temperature - 920, humidity - 800), (0, 999999));          // obsidian
+                        calculateAndAddBiome(listo, (1, 1), ref hotness, Min(temperature - 1040, 512 - oceanity), (0, 999999), oTS);    // lava ocean
                         testAddBiome(listo, (1, 0), hotness);
                     }
 
@@ -2317,7 +2339,7 @@ namespace Cave
                     {
                         int coldness = calculateBiome(ref percentageFree, temperature, (-999999, 440));
                         int savedColdness = calculateBiome(ref coldness, temperature, (-999999, 120));  // save coldness to have an ringe of ALWAYS cold biome around frost biomes
-                        calculateAndAddBiome(listo, (0, 2), ref coldness, acidity, (700, 999999));  // acid
+                        calculateAndAddBiome(listo, (0, 2), ref coldness, acidity, (700, 999999));      // acid
                         calculateAndAddBiome(listo, (5, 0), ref coldness, humidity - toxicity, (0, 999999));    // fairy
                         testAddBiome(listo, (0, 0), coldness + savedColdness);  // cold
                     }
@@ -2327,15 +2349,15 @@ namespace Cave
                 }
                 else if (dimensionType == (1, 0)) // type == 1, chandelier dimension
                 {
-                    calculateAndAddBiome(listo, (101, 0), ref percentageFree, oceanity, (720, 999999)); // Dark ocean...
-                    calculateAndAddBiome(listo, (100, 0), ref percentageFree, temperature, (700, 999999)); // Lantern
-                    calculateAndAddBiome(listo, (100, 2), ref percentageFree, temperature, (-999999, 300)); // Chandelier
+                    calculateAndAddBiome(listo, (101, 0), ref percentageFree, oceanity, (720, 999999), oTS);    // Dark ocean...
+                    calculateAndAddBiome(listo, (100, 0), ref percentageFree, temperature, (700, 999999));      // Lantern
+                    calculateAndAddBiome(listo, (100, 2), ref percentageFree, temperature, (-999999, 300));     // Chandelier
                     testAddBiome(listo, (100, 1), percentageFree); // MixedLuminous
                 }
                 else if (dimensionType == (2, 0)) // type == 2, living dimension
                 {
-                    calculateAndAddBiome(listo, (202, 1), ref percentageFree, acidity, (950, 999999)); // acid ocean
-                    calculateAndAddBiome(listo, (202, 0), ref percentageFree, oceanity, (-999999, 200)); // blood ocean
+                    calculateAndAddBiome(listo, (202, 1), ref percentageFree, acidity, (950, 999999), oTS);     // acid ocean
+                    calculateAndAddBiome(listo, (202, 0), ref percentageFree, oceanity, (-999999, 200), oTS);   // blood ocean
                     if (humidity > 450)
                     {
                         int fleshiness = calculateBiome(ref percentageFree, humidity, (450, 999999));
@@ -2357,16 +2379,21 @@ namespace Cave
                     {
                         int forestness = calculateBiome(ref percentageFree, humidity, (450, 999999));
                         calculateAndAddBiome(listo, (300, 1), ref forestness, temperature, (-999999, 350)); // Candy Cane Forest
-                        calculateAndAddBiome(listo, (300, 2), ref forestness, temperature, (750, 999999)); // Cotton Candy Forest
+                        calculateAndAddBiome(listo, (300, 2), ref forestness, temperature, (750, 999999));  // Cotton Candy Forest
                         testAddBiome(listo, (300, 0), forestness); // Lollipop Forest
                     }
-                    calculateAndAddBiome(listo, (302, 0), ref percentageFree, oceanity, (750, 999999)); // Honey Ocean
+                    calculateAndAddBiome(listo, (302, 0), ref percentageFree, oceanity, (750, 999999), oTS); // Honey Ocean
                     testAddBiome(listo, (301, 0), percentageFree); // Caramel
                 }
                 else if (dimensionType == (-1, 0)) // type == -1, TEST dimension
                 {
-                    calculateAndAddBiome(listo, (2, 10), ref percentageFree, humidity, (512, 999999)); // Prairie
-                    testAddBiome(listo, (2, 11), percentageFree); // Steppe
+                    // To test Voronoi Transitions
+                    calculateAndAddBiome(listo, (8, 0), ref percentageFree, temperature, (512, 999999), oTS); // Ocean
+                    calculateAndAddBiome(listo, (3, 3), ref percentageFree, 20, (0, 999999)); // Swamp
+                    testAddBiome(listo, (2, 1), percentageFree); // Marsh
+
+                    // calculateAndAddBiome(listo, (2, 10), ref percentageFree, humidity, (512, 999999)); // Prairie
+                    // testAddBiome(listo, (2, 11), percentageFree); // Steppe
                     // calculateAndAddBiome(listo, (2, 1), ref percentageFree, temperature, (850, 999999)); // Marsh
                     // calculateAndAddBiome(listo, (3, 3), ref percentageFree, salinity, (700, 999999)); // Swamp
                     // testAddBiome(listo, (3, 6), percentageFree); // Bayou

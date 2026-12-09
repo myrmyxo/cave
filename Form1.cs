@@ -140,6 +140,7 @@ namespace Cave
             // Dynamic structure loading is buggy as and does not load nests in succession anymore ???
             // Rarely nonReplacableTiles doesn't work and a house has sand instead for some reason
             // When a dynamic structure does not contain any chunk in chunkPresence it cannot get unloaded ?? Memory leak wtf (idk what it means)
+            // Leakage between normal ocean/ice ocean, when intermixed with other biomes (like just normal cold)
 
             // - - - Cool Ideas For Later ! - - -
             // make global using thing because it's RAD... IT DOES NOT FUCKING WORK because not right version guhhh
@@ -1125,6 +1126,20 @@ namespace Cave
             else { dicto[tupel.key] = tupel.value; }
 
             return dicto;
+        }
+        public static T findMaxInDict<T>(Dictionary<T, float> dicto)
+        {
+            float maxValue = -1;
+            T keyToReturn = dicto.Keys.First();
+            foreach (T key in dicto.Keys) { if (dicto[key] > maxValue) { maxValue = dicto[key]; keyToReturn = key; } }
+            return keyToReturn;
+        }
+        public static T findMaxInDict<T>(Dictionary<T, int> dicto)
+        {
+            int maxValue = -1;
+            T keyToReturn = dicto.Keys.First();
+            foreach (T key in dicto.Keys) { if (dicto[key] > maxValue) { maxValue = dicto[key]; keyToReturn = key; } }
+            return keyToReturn;
         }
     }
 }
