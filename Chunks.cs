@@ -727,7 +727,7 @@ namespace Cave
                 {
                     float see1 = Obs((pos.x * 32) % 64 + 64 + i + mod2 * 0.15f + 0.5f, 64);
                     float see2 = Obs((pos.y * 32) % 64 + 64 + j + mod2 * 0.15f + 0.5f, 64);
-                    return 500 * (see1 + see2) - 250;
+                    return 500 * (see1 + see2) - 250 - separatorScore * 500;
                 }
                 if (type == 5) { return Max(value - 210, 65 - value) - separatorScore * 192 + 10 * caveWidth * oMC; }   // 5 - forest biome
                 if (type == 6)                                                                                          // 6 - plateaus

@@ -245,7 +245,13 @@ namespace Cave
                 int framesFastForwarded = 0;
             LoopStart:;
 
-                timeElapsed += 0.02f;
+                if (specificDebugTestPress3)    // Slow Motion
+                {
+                    slowMoTimer++;
+                    if (slowMoTimer >= 10) { slowMoTimer = 0; timeElapsed += 0.02f; }
+                    else { return; }
+                }
+                else { timeElapsed += 0.02f; }
 
                 foreach (Screen screen in loadedScreens.Values.ToArray())
                 {
@@ -1474,6 +1480,12 @@ namespace Cave
             public void drawPlantOnScreen(Bitmap gameBitmap, (int x, int y) camPos, List<(int x, int y, int radius, Color color)> lightPositions, Plant plant)
             {
                 if (plant.bounds.x.max + plant.outOfBoundsVisibility < camPos.x || plant.bounds.x.min - plant.outOfBoundsVisibility > camPos.x + game.zoomLevel * 2 + 1 || plant.bounds.y.max + plant.outOfBoundsVisibility < camPos.y || plant.bounds.y.min - plant.outOfBoundsVisibility > camPos.y + game.zoomLevel * 2 + 1) { return; }
+                
+                if (specificDebugTestPress2)
+                {
+                    Player player = plant.screen.game.playerList[0];
+                    if (manhattanDistance((plant.posX, plant.posY), (player.posX, player.posY)) < 40) { plant.makeBitmap(true); }
+                } 
 
                 pasteImage(gameBitmap, plant.bitmap, (plant.posX + plant.posOffset.x, plant.posY + plant.posOffset.y), camPos);
                 if (plant.animatedPlantElements != null && !debugMode)

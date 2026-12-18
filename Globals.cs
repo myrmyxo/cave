@@ -61,6 +61,8 @@ namespace Cave
         public static bool dimensionSelection = false;
         public static int currentTargetDimension = 0;
         public static bool specificDebugTestPress = false;
+        public static bool specificDebugTestPress2 = false;
+        public static bool specificDebugTestPress3 = false;
         public static bool leftMouseClick = false;
         public static bool rightMouseClick = false;
         public static bool enterPress = false;
@@ -69,6 +71,7 @@ namespace Cave
         public static bool talkPress = false;
         public static DateTime timeAtLauch;
         public static float timeElapsed = 0;
+        public static int slowMoTimer = 0;
 
         public static int liquidSlideCount = 0;
 

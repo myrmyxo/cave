@@ -165,11 +165,21 @@ namespace Cave
                     ColorClamp(c.b.v + fullPlantHue.b + (traits.doesFPHOverride ? 0 : (int)(hueVar * c.b.h)) + fullPlantShade.b + (traits.doesFPSOverride ? 0 : (int)(shadeVar * c.b.s)))
                 );
             }
-            public void makeBitmap()
+            public void makeBitmap(bool flickeringPlantElements = false)
             {
                 List<PlantElement> plantElements = returnAllPlantElements();
                 Dictionary<(int x, int y), Color> fillDict = returnFullPlantFillDict(plantElements);
                 animatedPlantElements = returnAnimatedPlantElements(plantElements);
+
+                // To make a flickering effect when debugging
+                Dictionary<(int x, int y), Color> flickerFillDict;
+                if (flickeringPlantElements)
+                {
+                    List<PlantElement> flickerPlantElements = plantElements.ToList();
+                    purgePlantElementsForFlickering(flickerPlantElements);
+                    flickerFillDict = returnFullPlantFillDict(flickerPlantElements);
+                }
+                else { flickerFillDict = null; }
 
                 outOfBoundsVisibility = 0;
                 if (animatedPlantElements != null) { foreach (PlantElement plantElement in animatedPlantElements) { outOfBoundsVisibility = Max(outOfBoundsVisibility, plantElement.traits.animation.frames[0].Width, plantElement.traits.animation.frames[0].Height); } }
@@ -179,7 +189,8 @@ namespace Cave
                 int minY = 0;
                 int maxY = 0;
 
-                foreach ((int x, int y) drawPos in fillDict.Keys)
+                Dictionary<(int x, int y), Color> fillDictToUseForRendering = flickerFillDict is null ? fillDict : flickerFillDict;
+                foreach ((int x, int y) drawPos in fillDictToUseForRendering.Keys)
                 {
                     if (drawPos.x < minX) { minX = drawPos.x; }
                     else if (drawPos.x > maxX) { maxX = drawPos.x; }
@@ -196,9 +207,9 @@ namespace Cave
                 bitmap = new Bitmap(width, height);
                 bitmapToMake = bitmap;
 
-                foreach ((int x, int y) drawPos in fillDict.Keys)
+                foreach ((int x, int y) drawPos in fillDictToUseForRendering.Keys)
                 {
-                    bitmapToMake.SetPixel(drawPos.x - minX, drawPos.y - minY, fillDict[drawPos]);
+                    bitmapToMake.SetPixel(drawPos.x - minX, drawPos.y - minY, fillDictToUseForRendering[drawPos]);
                 }
 
                 posOffset = (minX, minY);
@@ -208,6 +219,14 @@ namespace Cave
                 if (lightPositions != null) { foreach((int x, int y, int radius, Color color) item in lightPositions) { outOfBoundsVisibility = Max(outOfBoundsVisibility, item.radius); } }
 
                 testDeath(fillDict);
+            }
+            public void purgePlantElementsForFlickering(List<PlantElement> plantElements)
+            {
+                float chance = Seesaw(timeElapsed * 0.25f, 1) * 2.4f - 0.2f;
+                for (int i = plantElements.Count - 1; i >= 0; i--)
+                {
+                    if (rand.NextDouble() > chance) { plantElements.RemoveAt(i); }
+                }
             }
             public void findChunkPresence(Dictionary<(int x, int y), Color> fillDict)
             {
@@ -698,7 +717,8 @@ namespace Cave
             }
             public bool makeBaby(((int type, int subType, int subSubType) child, int dirType, (int x, int y) mod, float failMGIncrease, (float baseValue, float variation)? childMaxGrowthVariation, (float baseValue, float variation)? forceGrowthSpeedVariationFactor) item, (int x, int y) currentGrowPos, int seedMod, int offset, bool spawnStartBabies = true)
             {
-                (int x, int y) babyPos = (item.dirType == 0 || item.dirType == 5 || item.dirType == 6) ? (currentGrowPos.x + item.mod.x * Sign(baseDirection.x), currentGrowPos.y + item.mod.y) : currentGrowPos;
+                (int x, int y) posToUse = motherPlant.traits.isOldBuggySystem ? lastDrawPos : currentGrowPos;   // Before BlueBell Forest update, the plants used lastDrawPos to spawn children (which is a bug). Now that the bug is fixed, the plants use currentGrowPos as they should, but the plants made before looked ugly since they were made to use lastGrowPos. This allows them to use it and makes them pretty again. Please make me pretty again. Pl3ase make m3 pR3tty ag@in. P|_3@53 M@K3 M3 pR3++1 @G@1N. P|_333@@@@@@@@@55533
+                (int x, int y) babyPos = (item.dirType == 0 || item.dirType == 5 || item.dirType == 6) ? (posToUse.x + item.mod.x * Sign(baseDirection.x), posToUse.y + item.mod.y) : posToUse;
                 if (traits.plantGrowthRules != null && traits.plantGrowthRules.preventGapsOnChildSpawn > 0)
                 {
                     int allowDiag = traits.plantGrowthRules.preventGapsOnChildSpawn == 1 ? 1 : 0;

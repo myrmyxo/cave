@@ -305,6 +305,8 @@ namespace Cave
             if (e.KeyCode == Keys.M) { debugMode = !debugMode; }
             if (e.KeyCode == Keys.L && !craftPress) { dimensionChangePress = true; }
             if (e.KeyCode == Keys.O) { specificDebugTestPress = !specificDebugTestPress; }
+            if (e.KeyCode == Keys.I) { specificDebugTestPress2 = !specificDebugTestPress2; }
+            if (e.KeyCode == Keys.U) { specificDebugTestPress3 = !specificDebugTestPress3; }
             if (e.KeyCode == Keys.T) { talkPress = true; }
             if (e.KeyCode == Keys.Enter) { enterPress = true; }
             if (e.KeyCode == Keys.Back) { backPress = true; }

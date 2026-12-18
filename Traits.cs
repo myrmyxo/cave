@@ -1366,7 +1366,7 @@ namespace Cave
 
                 { (2, 2, 0), new PlantElementTraits("ReedStem", rET:(from number in Enumerable.Range(0, 20) select ((0, number), (true, false))).ToArray(),
                 pGR:new PlantGrowthRules(t:(1, 0), mG:(6, 4), lIMG:1, hPP:fHPP["Up1Gap"],
-                    cOGE:new ((int type, int subType, int subSubType) child, int dirType, (int x, int y) mod, float failMGIncrease, int chance)[]{ ((2, 2, 1), 0, (0, 0), 0, 100) },
+                    cOGE:new ((int type, int subType, int subSubType) child, int dirType, (int x, int y) mod, float failMGIncrease, int chance)[]{ ((2, 2, 1), 0, (0, 1), 0, 100) },
                     C:new ((int type, int subType, int subSubType) child, int dirType, (int x, int y) mod, float failMGIncrease, (int frame, int range) birthFrame, int chance)[] { ((2, 2, -1), 1, (-1, 0), 0, (1, 1), 75 ), ((2, 2, -1), 1, (1, 0), 0, (1, 1), 75 ) },
                     lC:true, lICO:1,
                     PM:new ((int x, int y) mod, (bool x, bool y, bool independant) canBeFlipped, (int frame, int range) changeFrame, int chance)[] { ((1, 0), (true, false, false), (2, 1), 10), ((1, 0), (true, false, false), (3, 2), 60) }
@@ -1444,8 +1444,8 @@ namespace Cave
                 ), cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((1, 0), null) }
                 ) },
                 { (3, 1, -2), new PlantElementTraits("ButomusStem",
-                pGR:new PlantGrowthRules(t:(1, 0), mG:(7, 2), sD:((0, 1), (true, false, true)), hPP:fHPP["Up1Gap"],
-                    C:new ((int type, int subType, int subSubType) child, int dirType, (int x, int y) mod, float failMGIncrease, (int frame, int range) birthFrame, int chance)[] { ((3, 1, 1), 0, (0, 0), 0, (1, 0), 100 ) },
+                pGR:new PlantGrowthRules(t:(1, 0), mG:(6, 2), sD:((0, 1), (true, false, true)), hPP:fHPP["Up1Gap"],
+                    C:new ((int type, int subType, int subSubType) child, int dirType, (int x, int y) mod, float failMGIncrease, (int frame, int range) birthFrame, int chance)[] { ((3, 1, 1), 0, (0, 1), 0, (1, 0), 100 ) },
                     PM:new ((int x, int y) mod, (bool x, bool y, bool independant) canBeFlipped, (int frame, int range) changeFrame, int chance)[] { ((1, 0), (true, false, false), (1, 1), 95), ((1, 0), (true, false, false), (1, 1), 75), ((1, 0), (true, false, false), (2, 1), 55) }
                 ), cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((1, 0), null) }
                 ) },
@@ -1453,7 +1453,7 @@ namespace Cave
                 pGR:new PlantGrowthRules(t:(1, 0), mG:(3, 2), sD:((0, 1), (true, false, true)), hPP:fHPP["Up1Gap"],PM:new ((int x, int y) mod, (bool x, bool y, bool independant) canBeFlipped, (int frame, int range) changeFrame, int chance)[] { ((1, 0), (true, false, false), (1, 0), 65), ((1, 0), (true, false, false), (1, 1), 45), ((1, 0), (true, false, false), (1, 1), 35) }
                 ), cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((1, 0), null) }
                 ) },
-                { (3, 1, 1), new PlantElementTraits("ButomusFlower", stick:((0, 0), (false, false)), fMG:(2, 1),
+                { (3, 1, 1), new PlantElementTraits("ButomusFlower", stick:((0, 1), (false, false)), fMG:(2, 1),
                 framez:makeStructureFrameArray(new (int type, int subType)[]{ (2, 0), (2, 1) }, "ButomusFlower", 4),
                 cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((2, 0), null), ((2, 1), null) }
                 ) },
@@ -2254,7 +2254,7 @@ namespace Cave
 
                 { (61, 0, 0), new PlantElementTraits("IceTromelStem", rET:(from number in Enumerable.Range(0, 12) select ((0, number), (true, false))).ToArray(),
                 pGR:new PlantGrowthRules(t:(1, 0), mG:(9, 4), hPP:fHPP["Up5Gap"],
-                    C:new ((int type, int subType, int subSubType) child, int dirType, (int x, int y) mod, float failMGIncrease, (int frame, int range) birthFrame, int chance)[] { ((61, 0, 1), 0, (0, 0), 0, (1, 1), 100) },
+                    C:new ((int type, int subType, int subSubType) child, int dirType, (int x, int y) mod, float failMGIncrease, (int frame, int range) birthFrame, int chance)[] { ((61, 0, 1), 0, (0, 1), 0, (1, 1), 100) },
                     PM:new ((int x, int y) mod, (bool x, bool y, bool independant) canBeFlipped, (int frame, int range) changeFrame, int chance)[] { ((1, 0), (true, false, false), (2, 0), 100) },
                     lPM:true, pMO:(4, 0, 0)
                 )) },
@@ -2264,7 +2264,7 @@ namespace Cave
 
                 { (61, 1, 0), new PlantElementTraits("IceKitalStem", rET:(from number in Enumerable.Range(0, 12) select ((0, number), (true, false))).ToArray(),
                 pGR:new PlantGrowthRules(t:(1, 0), mG:(6, 3), hPP:fHPP["Up4Gap"],
-                    C:new ((int type, int subType, int subSubType) child, int dirType, (int x, int y) mod, float failMGIncrease, (int frame, int range) birthFrame, int chance)[] { ((61, 1, 1), 0, (0, 0), 0, (1, 1), 100) },
+                    C:new ((int type, int subType, int subSubType) child, int dirType, (int x, int y) mod, float failMGIncrease, (int frame, int range) birthFrame, int chance)[] { ((61, 1, 1), 0, (0, 1), 0, (1, 1), 100) },
                     PM:new ((int x, int y) mod, (bool x, bool y, bool independant) canBeFlipped, (int frame, int range) changeFrame, int chance)[] { ((1, 0), (true, false, false), (3, 1), 100) },
                     lPM:true, pMO:(2, 0, 0)
                 )) },
@@ -2274,7 +2274,7 @@ namespace Cave
 
                 { (62, 0, 0), new PlantElementTraits("IceFlokanStem", rET:(from number in Enumerable.Range(0, 20) select ((0, number), (true, false))).ToArray(),
                 pGR:new PlantGrowthRules(t:(1, 0), mG:(16, 4), hPP:fHPP["Up4Gap"],
-                    C:new ((int type, int subType, int subSubType) child, int dirType, (int x, int y) mod, float failMGIncrease, (int frame, int range) birthFrame, int chance)[] { ((62, 0, 1), 0, (0, 0), 0, (1, 1), 100) },
+                    C:new ((int type, int subType, int subSubType) child, int dirType, (int x, int y) mod, float failMGIncrease, (int frame, int range) birthFrame, int chance)[] { ((62, 0, 1), 0, (0, 1), 0, (1, 1), 100) },
                     PM:new ((int x, int y) mod, (bool x, bool y, bool independant) canBeFlipped, (int frame, int range) changeFrame, int chance)[] { ((1, 0), (true, false, false), (4, 0), 100) },
                     lPM:true, pMO:(4, 0, 0)
                 )) },
@@ -2284,7 +2284,7 @@ namespace Cave
 
                 { (62, 1, 0), new PlantElementTraits("IceOctamStem", rET:(from number in Enumerable.Range(0, 20) select ((0, number), (true, false))).ToArray(),
                 pGR:new PlantGrowthRules(t:(1, 0), mG:(26, 12), hPP:fHPP["Y12GapX7Gap"],
-                    C:new ((int type, int subType, int subSubType) child, int dirType, (int x, int y) mod, float failMGIncrease, (int frame, int range) birthFrame, int chance)[] { ((62, 1, 1), 0, (0, 0), 0, (1, 1), 100) },
+                    C:new ((int type, int subType, int subSubType) child, int dirType, (int x, int y) mod, float failMGIncrease, (int frame, int range) birthFrame, int chance)[] { ((62, 1, 1), 0, (0, 1), 0, (1, 1), 100) },
                     DG:new ((int x, int y) direction, (bool x, bool y, bool independant) canBeFlipped, (int frame, int range) changeFrame, int chance)[] { ((1, 0), (true, true, false), (19, 0), 100), ((1, 0), (true, true, false), (3, 1), 100), ((1, 0), (true, true, false), (2, 1), 100), ((1, 0), (true, true, false), (2, 1), 100) },
                     rDG:true,
                     PM:new ((int x, int y) mod, (bool x, bool y, bool independant) canBeFlipped, (int frame, int range) changeFrame, int chance)[] { ((1, 0), (true, false, false), (6, 0), 100) },
@@ -2401,14 +2401,14 @@ namespace Cave
                 )) },
                 { (200, 3, -1), new PlantElementTraits("FleshBranch2-1",
                 pGR:new PlantGrowthRules(t:(8, 0), mG:(11, 10),
-                    cOGE:new ((int type, int subType, int subSubType) child, int dirType, (int x, int y) mod, float failMGIncrease, int chance)[] { ((200, 3, -2), 2, (0, 0), 0, 100) },
-                    C:new ((int type, int subType, int subSubType) child, int dirType, (int x, int y) mod, float failMGIncrease, (int frame, int range) birthFrame, int chance)[] { ((200, 3, -2), 2, (0, 0), 0, (2, 1), 100) },
+                    cOGE:new ((int type, int subType, int subSubType) child, int dirType, (int x, int y) mod, float failMGIncrease, int chance)[] { ((200, 3, -2), 1, (1, -1), 0, 100) },
+                    C:new ((int type, int subType, int subSubType) child, int dirType, (int x, int y) mod, float failMGIncrease, (int frame, int range) birthFrame, int chance)[] { ((200, 3, -2), 1, (1, -1), 0, (2, 1), 100) },
                     cO:(8, 0, 0), lC:true,
                     PM:new ((int x, int y) mod, (bool x, bool y, bool independant) canBeFlipped, (int frame, int range) changeFrame, int chance)[] { ((1, 0), (true, false, false), (3, 2), 100),       ((0, 1), (true, false, false), (5, 2), 100),   ((0, -1), (true, false, false), (4, 2), 100), ((0, -1), (true, false, false), (2, 2), 100) },
                     DG:new ((int x, int y) direction, (bool x, bool y, bool independant) canBeFlipped, (int frame, int range) changeFrame, int chance)[] { ((0, 1), (true, false, false), (1, 0), 100), ((1, 1), (true, false, false), (5, 2), 100), ((1, 0), (true, false, false), (1, 1), 100) }
                 )) },
                 { (200, 3, -2), new PlantElementTraits("FleshBranch2-2", rET:new ((int x, int y) pos, (bool x, bool y) baseDirectionFlip)[]{ ((1, -1), (true, false)), ((1, -2), (true, false)) },
-                pGR:new PlantGrowthRules(t:(8, 0), mG:(5, 3), sD:((0, -1), (false, false, false)), hPP:fHPP["Down1Gap"],
+                pGR:new PlantGrowthRules(t:(8, 0), mG:(5, 3), hPP:fHPP["Down1Gap"],
                     DG:new ((int x, int y) direction, (bool x, bool y, bool independant) canBeFlipped, (int frame, int range) changeFrame, int chance)[] { ((0, -1), (true, false, false), (2, 0), 100) }
                 )) },
 
@@ -2567,10 +2567,12 @@ namespace Cave
             public (int x, int y)? forbiddenSpawnRange;
             public ((int baseValue, int variation) chance, (int x, int y) range)? propagateOnSuccess;
 
+            public bool isOldBuggySystem;
+
             public PlantTraits(string n, string sName = "", float rP = 0, (int type, int subType)? iFT = null, int mGFV = 1,
                 HashSet<(int type, int subType)> sT = null, ((int type, int subType) tile, (int x, int y) range)? tNC = null, (HashSet<(int type, int subType)> plantType, (int x, int y) range)? pNC = null,
                 ((int type, int subType) type, ColorRange colorRange)[] cOverride = null, ((int r, int g, int b) shade, bool overridePlantElementShade)? fPS = null, ((int r, int g, int b) hue, bool overridePlantElementHue)? fPH = null,
-                bool C = false, bool S = false, bool EA = false, bool J = false, bool W = false, bool A = false, bool lum = false, bool cl = false, (int x, int y)? fSR = null, ((int baseValue, int variation) chance, (int x, int y) range)? pOS = null)
+                bool C = false, bool S = false, bool EA = false, bool J = false, bool W = false, bool A = false, bool lum = false, bool cl = false, (int x, int y)? fSR = null, ((int baseValue, int variation) chance, (int x, int y) range)? pOS = null, bool iOBS = false)
             {
                 megaType = 2;
                 name = n;
@@ -2604,6 +2606,8 @@ namespace Cave
 
                 forbiddenSpawnRange = fSR;
                 propagateOnSuccess = pOS;
+
+                isOldBuggySystem = iOBS;
             }
         }
 
@@ -2709,31 +2713,31 @@ namespace Cave
 
 
 
-                { (10, 0), new PlantTraits("Tree", rP:-35,
+                { (10, 0), new PlantTraits("Tree", rP:-35, iOBS:true,
                 sT:new HashSet<(int type, int subType)> { (2, 0), (2, 1) }) },
-                { (10, 1), new PlantTraits("Jungle Tree", rP:-40,
+                { (10, 1), new PlantTraits("Jungle Tree", rP:-40, iOBS:true,
                 sT:new HashSet<(int type, int subType)> { (2, 0), (2, 1) }) },
-                { (10, 2), new PlantTraits("Weeping Willow", rP:-65,
+                { (10, 2), new PlantTraits("Weeping Willow", rP:-65, iOBS:true,
                 sT:new HashSet<(int type, int subType)> { (2, 0), (2, 1) }, tNC:((-2, 0), (3, 3)), fPS:((35, 35, 35), false), cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((1, 0), new ColorRange((60, -10, 20), (145, 20, 20), (80, -15, 20))), ((1, 1), new ColorRange((100, -10, 15), (85, 5, 15), (80, 10, 15))) }) },
                 { (10, 3), new PlantTraits("Alder", rP:-130, A:true,
                 sT:new HashSet<(int type, int subType)> { (2, 0), (2, 1) }, cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((1, 0), new ColorRange((40, 10, 15), (80, -15, 15), (20, 5, 10))), ((1, 1), new ColorRange((85, -5, 10), (75, 5, 10), (60, -10, 10))) }) },
 
-                { (11, 0), new PlantTraits("Fir", rP:-100,
+                { (11, 0), new PlantTraits("Fir", rP:-100, iOBS:true,
                 sT:new HashSet<(int type, int subType)> { (2, 0), (2, 1), (2, 2) }, cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((1, 0), new ColorRange((5, 0, 20), (65, -15, 20), (45, 15, 20))), ((1, 1), new ColorRange((80, -10, 20), (55, 10, 20), (35, -10, 20))) }) },
-                { (11, 1), new PlantTraits("Up Fir", rP:-120,
+                { (11, 1), new PlantTraits("Up Fir", rP:-120, iOBS:true,
                 sT:new HashSet<(int type, int subType)> { (2, 0), (2, 1), (2, 2) }, cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((1, 0), new ColorRange((5, 0, 20), (65, -15, 20), (45, 15, 20))), ((1, 1), new ColorRange((80, -10, 20), (55, 10, 20), (35, -10, 20))) }) },
 
-                { (12, 0), new PlantTraits("Mangrove Tree", rP:-50, W:true,
+                { (12, 0), new PlantTraits("Mangrove Tree", rP:-50, W:true, iOBS:true,
                 sT:new HashSet<(int type, int subType)> { (2, 1) }, cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((1, 1), new ColorRange((115, -10, 20), (85, 10, 20), (65, -10, 20))) }) },
-                { (12, 1), new PlantTraits("Bald Cypress", rP:-200, W:true,
+                { (12, 1), new PlantTraits("Bald Cypress", rP:-200, W:true, iOBS:true,
                 sT:new HashSet<(int type, int subType)> { (2, 1) }, cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((1, 0), new ColorRange((180, -25, 15), (90, 15, 10), (15, 5, 5))), ((1, 1), new ColorRange((165, -10, 20), (145, 10, 20), (125, -10, 20))) }) },
 
-                { (13, 0), new PlantTraits("Cheering Willow", rP:-60,
+                { (13, 0), new PlantTraits("Cheering Willow", rP:-60, iOBS:true,
                 tNC:((-3, 0), (3, 3)), fPS:((50, 50, 50), false), cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((1, 0), new ColorRange((220, -10, 20), (140, 20, 20), (180, -15, 20))), ((1, 1), new ColorRange((100, -10, 15), (85, 5, 15), (80, 10, 15))) }) },
 
-                { (14, 0), new PlantTraits("Giant Baobab", rP:-400,
+                { (14, 0), new PlantTraits("Giant Baobab", rP:-400, iOBS:true,
                 cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((1, 0), new ColorRange((90, -5, 20), (80, 15, 15), (35, -10, 10))), ((1, 1), new ColorRange((215, 10, 15), (155, 0, 10), (105, -20, 10))) }) },
-                { (14, 1), new PlantTraits("Suarez Baobab", rP:-300,
+                { (14, 1), new PlantTraits("Suarez Baobab", rP:-300, iOBS:true,
                 cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((1, 0), new ColorRange((90, -5, 20), (80, 15, 15), (35, -10, 10))), ((1, 1), new ColorRange((160, 10, 0), (135, 5, 0), (105, -10, 0))) }) },
 
                 { (14, 10), new PlantTraits("Yucca Tree", rP:-25,
@@ -2741,12 +2745,12 @@ namespace Cave
                 { (14, 11), new PlantTraits("Beaked Yucca", rP:-20, pOS:((0, 2), (25, 16)),
                 cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((1, -1), new ColorRange((65, 10, 15), (85, -15, 20), (30, 5, 10))), ((1, 0), new ColorRange((90, 10, 15), (110, -15, 20), (50, 10, 10))), ((1, 1), new ColorRange((135, 10, 15), (125, 5, 20), (110, -10, 10))) }) },
 
-                { (14, 20), new PlantTraits("Desert Rose", sName:"Adenium obesum", rP:-15,
+                { (14, 20), new PlantTraits("Desert Rose", sName:"Adenium obesum", rP:-15, iOBS:true,
                 cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((1, 0), new ColorRange((90, -5, 20), (80, 15, 15), (35, -10, 10))), ((1, 1), new ColorRange((160, 10, 0), (135, 5, 0), (105, -10, 0))), ((2, 0), new ColorRange((255, 10, 30), (110, -20, 15), (165, 10, 20))), ((2, 1), new ColorRange((255, 10, 20), (190, -10, 15), (225, 5, 15))) }) },
 
-                { (14, 30), new PlantTraits("Black Saxaul", sName:"Haloxylon ammodendron", rP:-30,
+                { (14, 30), new PlantTraits("Black Saxaul", sName:"Haloxylon ammodendron", rP:-30, iOBS:true,
                 fPS:((10, 15, 5), false), cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((1, 0), new ColorRange((35, 5, 15), (85, 0, 20), (25, -5, 10))), ((1, 1), new ColorRange((115, 5, 20), (95, 0, 15), (80, -5, 10))) }) },
-                { (14, 31), new PlantTraits("White Saxaul", sName:"Haloxylon persicum", rP:-10,
+                { (14, 31), new PlantTraits("White Saxaul", sName:"Haloxylon persicum", rP:-10, iOBS:true,
                 fPS:((10, 15, 5), false), cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((1, 0), new ColorRange((70, 5, 15), (115, 0, 20), (60, -5, 10))), ((1, 1), new ColorRange((165, 5, 20), (145, 0, 15), (130, -5, 10))) }) },
 
                 { (14, 40), new PlantTraits("Quiver tree", sName:"Aloidendron dichotomum", rP:-27,
@@ -2766,11 +2770,11 @@ namespace Cave
                 cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((1, 0), new ColorRange((50, 0, 30), (120, 50, 30), (50, 0, 30))), ((2, 0), new ColorRange((100, -10, 10), (80, 0, 10), (220, 10, 15))), ((2, 1), new ColorRange((160, -10, 10), (140, 0, 10), (240, 5, 10))) }) },
 
 
-                { (30, 0), new PlantTraits("KelpUpwards", rP:0.01f, W:true,
+                { (30, 0), new PlantTraits("Upwards Kelp", rP:0.01f, W:true,
                 iFT:(2, 0)) },
-                { (30, 1), new PlantTraits("KelpDownwards", rP:0.01f, C:true, W:true ) },
+                { (30, 1), new PlantTraits("Downwards Kelp", rP:0.01f, C:true, W:true ) },
 
-                { (31, 0), new PlantTraits("Algae 1", rP:11, W:true,
+                { (31, 0), new PlantTraits("Algae 1", rP:11, W:true, iOBS:true,
                 cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((1, 0), new ColorRange((65, 0, 20), (110, -10, 20), (50, 30, 20))) }) },
                 { (31, 1), new PlantTraits("Algae Bulbous", rP:-16, W:true,
                 cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((1, 0), new ColorRange((45, 0, 10), (80, 10, 10), (30, 20, 10))) }) },
@@ -2783,54 +2787,54 @@ namespace Cave
                 { (41, 0), new PlantTraits("Mold", rP:10000, EA:true) },
 
 
-                { (50, 0), new PlantTraits("ObsidianPlant", rP:100) },
+                { (50, 0), new PlantTraits("Obsidian Plant", rP:100) },
 
 
-                { (60, 0), new PlantTraits("IceGrass", rP:0.1f,
+                { (60, 0), new PlantTraits("Ice Grass", rP:0.1f,
                 sT:new HashSet<(int type, int subType)> { (-2, -1) }, pOS:((7, 17), (15, 10)), cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((1, 0), famousColorRanges["IceStem"]), ((2, 0), famousColorRanges["IcePetal"]), ((2, 1), famousColorRanges["IcePollen"]) }) },
-                { (60, 1), new PlantTraits("IceBrutic", rP:15,
+                { (60, 1), new PlantTraits("Ice Brutic", rP:15, iOBS:true,
                 sT:new HashSet<(int type, int subType)> { (-2, -1) }, pOS:((0, 4), (8, 5)), cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((1, 0), famousColorRanges["IceStem"]), ((2, 0), famousColorRanges["IcePetal"]), ((2, 1), famousColorRanges["IcePollen"]) }) },
 
-                { (61, 0), new PlantTraits("IceTromel", rP:14,
+                { (61, 0), new PlantTraits("Ice Tromel", rP:14,
                 sT:new HashSet<(int type, int subType)> { (-2, -1) }, cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((1, 0), famousColorRanges["IceStem"]), ((2, 0), famousColorRanges["IcePetal"]), ((2, 1), famousColorRanges["IcePollen"]) }) },
-                { (61, 1), new PlantTraits("IceKital", rP:13,
-                sT:new HashSet<(int type, int subType)> { (-2, -1) }, cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((1, 0), famousColorRanges["IceStem"]), ((2, 0), famousColorRanges["IcePetal"]), ((2, 1), famousColorRanges["IcePollen"]) }) },
-
-                { (62, 0), new PlantTraits("IceFlokan", rP:12,
-                sT:new HashSet<(int type, int subType)> { (-2, -1) }, cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((1, 0), famousColorRanges["IceStem"]), ((2, 0), famousColorRanges["IcePetal"]), ((2, 1), famousColorRanges["IcePollen"]) }) },
-                { (62, 1), new PlantTraits("IceOctam", rP:11,
+                { (61, 1), new PlantTraits("Ice Kital", rP:13,
                 sT:new HashSet<(int type, int subType)> { (-2, -1) }, cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((1, 0), famousColorRanges["IceStem"]), ((2, 0), famousColorRanges["IcePetal"]), ((2, 1), famousColorRanges["IcePollen"]) }) },
 
+                { (62, 0), new PlantTraits("Ice Flokan", rP:12,
+                sT:new HashSet<(int type, int subType)> { (-2, -1) }, cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((1, 0), famousColorRanges["IceStem"]), ((2, 0), famousColorRanges["IcePetal"]), ((2, 1), famousColorRanges["IcePollen"]) }) },
+                { (62, 1), new PlantTraits("Ice Octam", rP:11,
+                sT:new HashSet<(int type, int subType)> { (-2, -1) }, cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((1, 0), famousColorRanges["IceStem"]), ((2, 0), famousColorRanges["IcePetal"]), ((2, 1), famousColorRanges["IcePollen"]) }) },
 
 
-                { (100, 0), new PlantTraits("LanternTree", rP:-100, lum:true) },
-                { (100, 1), new PlantTraits("LanternVine", rP:-20, C:true, lum:true) },
-                { (100, 2), new PlantTraits("SideLantern", rP:10, S:true, lum:true) },
+
+                { (100, 0), new PlantTraits("Lantern Tree", rP:-100, lum:true, iOBS:true) },
+                { (100, 1), new PlantTraits("Lantern Vine", rP:-20, C:true, lum:true) },
+                { (100, 2), new PlantTraits("Side Lantern", rP:10, S:true, lum:true) },
 
 
                 { (101, 0), new PlantTraits("Candle", rP:100, lum:true,
                 cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((11, 1), famousColorRanges["Fire"]) }) },
                 { (101, 1), new PlantTraits("Chandelier", rP:-1, lum:true,
                 cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((11, 1), famousColorRanges["Fire"]) }) },
-                { (101, 2), new PlantTraits("Candelabrum", rP:-100, lum:true,
+                { (101, 2), new PlantTraits("Candelabrum", rP:-100, lum:true, iOBS:true,
                 cOverride:new ((int type, int subType) type, ColorRange colorRange)[]{ ((11, 1), famousColorRanges["Fire"]) }) },
 
 
 
 
-                { (200, 0), new PlantTraits("FleshVine", rP:10, C:true,
+                { (200, 0), new PlantTraits("Flesh Vine", rP:10, C:true,
                 mGFV:4, sT:new HashSet<(int type, int subType)> { (4, 0), (4, 2) }) },
-                { (200, 1), new PlantTraits("FleshTendril", rP:10,
+                { (200, 1), new PlantTraits("Flesh Tendril", rP:10,
                 mGFV:4, sT:new HashSet<(int type, int subType)> { (4, 0), (4, 2) }) },
-                { (200, 2), new PlantTraits("FleshTree1", rP:-100,
+                { (200, 2), new PlantTraits("Flesh Tree 1", rP:-100, iOBS:true,
                 mGFV:1, sT:new HashSet<(int type, int subType)> { (4, 0), (4, 2) }) },
-                { (200, 3), new PlantTraits("FleshTree2", rP:-90,
+                { (200, 3), new PlantTraits("Flesh Tree 2", rP:-90, iOBS:true,
                 mGFV:1, sT:new HashSet<(int type, int subType)> { (4, 0), (4, 2) }) },
 
 
-                { (201, 0), new PlantTraits("BoneStalactite", rP:9, C:true,
+                { (201, 0), new PlantTraits("Bone Stalactite", rP:9, C:true,
                 mGFV:4, sT:new HashSet<(int type, int subType)> { (4, 1) }) },
-                { (201, 1), new PlantTraits("BoneStalagmite", rP:9,
+                { (201, 1), new PlantTraits("Bone Stalagmite", rP:9,
                 mGFV:4, sT:new HashSet<(int type, int subType)> { (4, 1) }) },
 
 
