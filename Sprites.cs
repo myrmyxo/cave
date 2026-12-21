@@ -877,7 +877,7 @@ namespace Cave
                         if (pos.x < 0 || pos.y < 0 || receiver.Width <= pos.x || receiver.Height <= pos.y) { continue; }
                         data1 = scan01 + pos.y * bData1.Stride + pos.x * bitsPerPixel1 / 8;
                         data2 = scan02 + i * bData2.Stride + j * bitsPerPixel2 / 8;
-                        for (int k = 0; k < 3; k++) { data1[k] = Max(data1[k], (byte)(data2[3]*data2[k]*_1On255)); }
+                        for (int k = 0; k < 3; k++) { data1[k] = Max(data1[k], (byte)(data2[3]*data2[k]*_1ON255)); }
                         data1[3] = 255;
                     }
                 }
@@ -910,7 +910,7 @@ namespace Cave
                     for (int k = 0; k < 3; k++)
                     {
                         // data1[k] = (byte)(100 + k*50);
-                        data1[k] = (byte)(Min((int)data2[3], 1)*data1[k]*data2[k]*_1On255);
+                        data1[k] = (byte)(Min((int)data2[3], 1)*data1[k]*data2[k]*_1ON255);
                     }
                 }
             }
@@ -967,7 +967,7 @@ namespace Cave
 
         public static Bitmap getLightBitmap(Color color, int radius)
         {
-            (int radius, int r, int g, int b) col = (radius, (int)((color.R * _1On17) * 17), (int)((color.G * _1On17) * 17), (int)((color.B * _1On17) * 17));
+            (int radius, int r, int g, int b) col = (radius, (int)((color.R * _1ON17) * 17), (int)((color.G * _1ON17) * 17), (int)((color.B * _1ON17) * 17));
             if (lightBitmaps.ContainsKey(col)) { return lightBitmaps[col]; }
             else
             {

@@ -447,8 +447,8 @@ namespace Cave
                 while (rooms.Count < 6 && counto < 100) { randomlyExtendNest(true); counto++; }
                 if (rooms.Count < 6) { isErasedFromTheWorld = true; return; }
 
-                id = currentStructureId;
-                currentStructureId++;
+                id = screen.game.currentStructureId;
+                screen.game.currentStructureId++;
                 commonPostStructureValidationInit();
 
                 for (int i = 0; i < 5; i++)

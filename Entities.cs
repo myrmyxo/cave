@@ -156,9 +156,14 @@ namespace Cave
             public Entity(Screens.Screen screenToPut, EntityJson entityJson)
             {
                 screen = screenToPut;
-                realPosX = entityJson.pos.Item1;
+                applyEntityJson(entityJson);
+                testOrphanage();
+            }
+            public void applyEntityJson(EntityJson entityJson)
+            {
+                realPosX = entityJson.pos.x;
                 posX = (int)realPosX;
-                realPosY = entityJson.pos.Item2;
+                realPosY = entityJson.pos.y;
                 posY = (int)realPosY;
                 homePosition = entityJson.hPos;
                 if (entityJson.tPos is null) { targetPos = (0, 0); }
@@ -167,19 +172,18 @@ namespace Cave
                 id = entityJson.id;
                 homeId = entityJson.hId;
                 villageId = entityJson.vId;
-                (Dictionary<(int index, int subType, int typeOfElement), int>, List<(int index, int subType, int typeOfElement)>) returnTuple = arrayToInventory(entityJson.inv);
-                inventoryQuantities = returnTuple.Item1;
-                inventoryElements = returnTuple.Item2;
+                (Dictionary<(int index, int subType, int typeOfElement), int> quantities, List<(int index, int subType, int typeOfElement)> elements) returnTuple = arrayToInventory(entityJson.inv);
+                inventoryQuantities = returnTuple.quantities;
+                inventoryElements = returnTuple.elements;
                 hp = entityJson.hp;
-                timeAtLastDig = entityJson.lastDP.Item1;
-                timeAtLastPlace = entityJson.lastDP.Item2;
+                timeAtLastDig = entityJson.lastDP.d;
+                timeAtLastPlace = entityJson.lastDP.p;
                 timeAtBirth = entityJson.brth;
                 timeAtLastStateChange = entityJson.sttCh;
                 timeAtLastTeleportation = entityJson.tp;
                 state = entityJson.state;
                 birthBiome = entityJson.bB;
                 transformEntity(entityJson.type, false); // false to not reinitialize hp
-                testOrphanage();
             }
             public Entity(Chunk chunk, (int x, int y) posToPut, (int type, int subType) typeToPut)
             {
@@ -191,32 +195,31 @@ namespace Cave
                 homePosition = posToPut;
                 targetPos = posToPut;
                 seed = LCGint1(Abs((int)chunk.chunkSeed));
-                type = typeToPut;
                 birthBiome = chunk.biomeIndex[PosMod(posX), PosMod(posY)][0].traits.type;
-                id = currentEntityId;
+                id = screen.game.currentEntityId;
                 transformEntity(typeToPut); // contains transformEntity so contains Color and LightColor finding
                 initializeInventory();
                 timeAtBirth = timeElapsed;
 
-                currentEntityId++;
+                screen.game.currentEntityId++;
             }
-            public Entity(Screens.Screen screenToPut, (int, int) posToPut, (int type, int subType) typeToPut)
+            public Entity(Screens.Screen screenToPut, (int x, int y) posToPut, (int type, int subType) typeToPut)
             {
                 screen = screenToPut;
-                posX = posToPut.Item1;
+                posX = posToPut.x;
                 realPosX = posX;
-                posY = posToPut.Item2;
+                posY = posToPut.y;
                 realPosY = posY;
                 homePosition = posToPut;
                 targetPos = posToPut;
                 seed = rand.Next(1000000000); //                              TO CHANGE FALSE RANDOM NOT SEEDED ARGHHEHEEEE
-                id = currentEntityId;
+                id = screen.game.currentEntityId;
                 birthBiome = screen.getChunkFromPixelPos(posToPut).biomeIndex[PosMod(posX), PosMod(posY)][0].traits.type;
                 transformEntity(typeToPut, true);
                 initializeInventory();
                 timeAtBirth = timeElapsed;
 
-                currentEntityId++;
+                screen.game.currentEntityId++;
             }
             public void testOrphanage()
             {

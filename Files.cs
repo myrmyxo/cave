@@ -38,7 +38,7 @@ namespace Cave
 {
     public class Files
     {
-        public class SettingsJson
+        public class SaveJson
         {
             public int nestId;
             public int entityId;
@@ -48,16 +48,16 @@ namespace Cave
             public float time;
             public PlayerJson player;
             public int livingDimensionId;
-            public SettingsJson(Game game)
+            public SaveJson(Game game)
             {
                 time = timeElapsed;
-                plantId = currentPlantId;
-                dimensionId = currentDimensionId;
-                entityId = currentEntityId;
-                structureId = currentStructureId;
+                plantId = game.currentPlantId;
+                dimensionId = game.currentDimensionId;
+                entityId = game.currentEntityId;
+                structureId = game.currentStructureId;
                 player = new PlayerJson(game.playerList[0]);
             }
-            public SettingsJson() { }
+            public SaveJson() { }
         }
         public class DimensionJson
         {
@@ -166,7 +166,7 @@ namespace Cave
             public void createStructuresToGenerate()
             {
                 structuresLeftToGenerate = new List<(int x, int y, long seed, (int type, int subType, int subSubType)? forceType)>();
-                if (loadStructuresYesOrNo)
+                if (screen.game.loadStructuresYesOrNo)
                 {
                     int validatedStructureCount = 0;
                     int totalStructureTestedCount = 0;
@@ -174,11 +174,11 @@ namespace Cave
                     long seed = LCGxy((pos, screen.id), screen.seed);   // the screen.id might cause stupid shite l8r. . . .. such as dimensions varying depending on ID ?? which might be something good actually idk ??
                     if (seed > 0) {; }
 
-                    createOneStructuresToGenerate(seed, null, spawnNormalStructures ? (int)(seed % 3 + 1) : 0, ref totalStructureTestedCount);
-                    createOneStructuresToGenerate(seed, (0, 0, 0), spawnLakes ? (int)(15 + seed % 150) : 0, ref totalStructureTestedCount);
-                    createOneStructuresToGenerate(seed, (5, 0, 0), spawnVillages ? Max(0, (int)(seed % 4 - 2)) : 0, ref totalStructureTestedCount);
-                    createOneStructuresToGenerate(seed, (6, 0, 0), spawnLoneHouses ? Max(0, (int)(seed % 7 - 4)) : 0, ref totalStructureTestedCount);
-                    createOneStructuresToGenerate(seed, (4, 0, 0), spawnNests ? Max(0, (int)(seed % 3 - 1)) : 0, ref totalStructureTestedCount);
+                    createOneStructuresToGenerate(seed, null, screen.game.spawnNormalStructures ? (int)(seed % 3 + 1) : 0, ref totalStructureTestedCount);
+                    createOneStructuresToGenerate(seed, (0, 0, 0), screen.game.spawnLakes ? (int)(15 + seed % 150) : 0, ref totalStructureTestedCount);
+                    createOneStructuresToGenerate(seed, (5, 0, 0), screen.game.spawnVillages ? Max(0, (int)(seed % 4 - 2)) : 0, ref totalStructureTestedCount);
+                    createOneStructuresToGenerate(seed, (6, 0, 0), screen.game.spawnLoneHouses ? Max(0, (int)(seed % 7 - 4)) : 0, ref totalStructureTestedCount);
+                    createOneStructuresToGenerate(seed, (4, 0, 0), screen.game.spawnNests ? Max(0, (int)(seed % 3 - 1)) : 0, ref totalStructureTestedCount);
 
                     // if (pos == (0, 0)) { createOneStructuresToGenerate(seed, (4, 0, 0), 1, ref totalStructureTestedCount, 0, 0); }  // to have a specific structure spawn at (0, 0) for testing shit 
                     screen.game.structureGenerationLogs.Add($"-- Created {validatedStructureCount}/{totalStructureTestedCount} structures at Dimension {screen.id}, MegaChunk ({pos.x}, {pos.y}) --\n");
@@ -270,43 +270,30 @@ namespace Cave
             }
             public ChunkJson() { }
         }
-        public class PlayerJson
-        {
-            public int currentDimension;
-            public (float x, float y) pos;
-            public (float x, float y) speed;
-            public int[,] inv;
-            public (float x, float y) lastDP;
-            public PlayerJson(Player player)
-            {
-                currentDimension = player.screen.id;
-                pos = (player.realPosX, player.realPosY);
-                speed = (player.speedX, player.speedY);
-                inv = inventoryToArray(player.inventoryQuantities, player.inventoryElements);
-                lastDP = (player.timeAtLastDig, player.timeAtLastPlace);
-            }
-            public PlayerJson() { }
-        }
         public class EntityJson
         {
             public int seed;
             public int id;
             public int hId;
             public int vId;
-            public (int, int) type;
-            public (int, int) bB;
+            public (int type, int subType) type;
+            public (int type, int subType) bB;
             public int state;
-            public (float, float) pos;
-            public (int, int) hPos;
-            public (int, int)? tPos;
-            public (float, float) speed;
+            public (float x, float y) pos;
+            public (int x, int y) hPos;
+            public (int x, int y)? tPos;
+            public (float x, float y) speed;
             public int[,] inv;
-            public (float, float) lastDP;
+            public (float d, float p) lastDP;
             public float hp;
             public float brth;
             public float sttCh;
             public float tp;
             public EntityJson(Entity entity)
+            {
+                setAllEntityJsonVariables(entity);
+            }
+            public void setAllEntityJsonVariables(Entity entity)
             {
                 seed = entity.seed;
                 id = entity.id;
@@ -328,6 +315,16 @@ namespace Cave
                 tp = entity.timeAtLastTeleportation;
             }
             public EntityJson() { }
+        }
+        public class PlayerJson : EntityJson
+        {
+            public int currentDimension;
+            public PlayerJson(Player player)
+            {
+                currentDimension = player.screen.id;
+                setAllEntityJsonVariables(player);
+            }
+            public PlayerJson() { }
         }
         public class PlantJson
         {
@@ -658,7 +655,7 @@ namespace Cave
             serializer.Converters.Add(new JavaScriptDateTimeConverter());
             serializer.NullValueHandling = NullValueHandling.Ignore;
 
-            using (StreamWriter sw = new StreamWriter($"{currentDirectory}\\CaveData\\{worldSeed}\\MegaChunkData\\{megaChunk.screen.id}\\{megaChunk.pos.x}.{megaChunk.pos.y}.json"))
+            using (StreamWriter sw = new StreamWriter($"{currentDirectory}\\CaveData\\{megaChunk.screen.seed}\\MegaChunkData\\{megaChunk.screen.id}\\{megaChunk.pos.x}.{megaChunk.pos.y}.json"))
             using (JsonWriter writer = new JsonTextWriter(sw))
             {
                 serializer.Serialize(writer, megaChunk);
@@ -668,14 +665,14 @@ namespace Cave
         {
             // --- IMPROVEMENT TO MAKE --- When CREATING a new megachunk, it loads all structure, to unload all of them, to reload them... a bit useless... TBH it might actually already not unload the structures LMFAO but idk
             MegaChunk newMegaChunk;
-            if (!System.IO.File.Exists($"{currentDirectory}\\CaveData\\{worldSeed}\\MegaChunkData\\{screenToPut.id}\\{pos.x}.{pos.y}.json"))
+            if (!System.IO.File.Exists($"{currentDirectory}\\CaveData\\{screenToPut.game.seed}\\MegaChunkData\\{screenToPut.id}\\{pos.x}.{pos.y}.json"))
             {
                 newMegaChunk = new MegaChunk(screenToPut, pos);
                 saveMegaChunk(newMegaChunk);
             }
             else
             {
-                using (StreamReader f = new StreamReader($"{currentDirectory}\\CaveData\\{worldSeed}\\MegaChunkData\\{screenToPut.id}\\{pos.x}.{pos.y}.json"))
+                using (StreamReader f = new StreamReader($"{currentDirectory}\\CaveData\\{screenToPut.game.seed}\\MegaChunkData\\{screenToPut.id}\\{pos.x}.{pos.y}.json"))
                 {
                     string content = f.ReadToEnd();
                     newMegaChunk = JsonConvert.DeserializeObject<MegaChunk>(content);
@@ -712,8 +709,8 @@ namespace Cave
         }
         public static ChunkJson getChunkJson(Screens.Screen screen, (int x, int y) pos)
         {
-            if (!System.IO.File.Exists($"{currentDirectory}\\CaveData\\{worldSeed}\\ChunkData\\{screen.id}\\{pos.x}.{pos.y}.json")) { return null; }
-            using (StreamReader f = new StreamReader($"{currentDirectory}\\CaveData\\{worldSeed}\\ChunkData\\{screen.id}\\{pos.x}.{pos.y}.json"))
+            if (!System.IO.File.Exists($"{currentDirectory}\\CaveData\\{screen.game.seed}\\ChunkData\\{screen.id}\\{pos.x}.{pos.y}.json")) { return null; }
+            using (StreamReader f = new StreamReader($"{currentDirectory}\\CaveData\\{screen.game.seed}\\ChunkData\\{screen.id}\\{pos.x}.{pos.y}.json"))
             {
                 return JsonConvert.DeserializeObject<ChunkJson>(f.ReadToEnd());
             }
@@ -723,7 +720,7 @@ namespace Cave
             bool firstLoading = false;
             Chunk newChunk;
             ChunkJson chunkJson = null;
-            if (!System.IO.File.Exists($"{currentDirectory}\\CaveData\\{worldSeed}\\ChunkData\\{screen.id}\\{pos.x}.{pos.y}.json"))
+            if (!System.IO.File.Exists($"{currentDirectory}\\CaveData\\{screen.game.seed}\\ChunkData\\{screen.id}\\{pos.x}.{pos.y}.json"))
             {
                 firstLoading = true;
                 newChunk = new Chunk(screen, pos);
@@ -745,7 +742,7 @@ namespace Cave
         public static Plant loadPlant(Screens.Screen screenToPut, int plantId)
         {
             if (screenToPut.activePlants.ContainsKey(plantId)) { return screenToPut.activePlants[plantId]; }
-            using (StreamReader f = new StreamReader($"{currentDirectory}\\CaveData\\{worldSeed}\\PlantData\\{plantId}.json"))
+            using (StreamReader f = new StreamReader($"{currentDirectory}\\CaveData\\{screenToPut.game.seed}\\PlantData\\{plantId}.json"))
             {
                 string content = f.ReadToEnd();
                 PlantJson plantJson = JsonConvert.DeserializeObject<PlantJson>(content);
@@ -755,7 +752,7 @@ namespace Cave
         }
         public static Entity loadEntity(Screens.Screen screenToPut, int entityId)
         {
-            using (StreamReader f = new StreamReader($"{currentDirectory}\\CaveData\\{worldSeed}\\EntityData\\{entityId}.json"))
+            using (StreamReader f = new StreamReader($"{currentDirectory}\\CaveData\\{screenToPut.game.seed}\\EntityData\\{entityId}.json"))
             {
                 string content = f.ReadToEnd();
                 EntityJson entityJson = JsonConvert.DeserializeObject<EntityJson>(content);
@@ -827,7 +824,7 @@ namespace Cave
                 return null;
             }
         }
-        public static void saveSettings(Game game)
+        public static void saveSave(Game game)
         {
             if (game.playerList.Count == 0) { return; }
 
@@ -835,25 +832,25 @@ namespace Cave
             serializer.Converters.Add(new JavaScriptDateTimeConverter());
             serializer.NullValueHandling = NullValueHandling.Ignore;
 
-            SettingsJson settingsJson = new SettingsJson(game);
+            SaveJson saveJson = new SaveJson(game);
 
-            using (StreamWriter sw = new StreamWriter($"{currentDirectory}\\CaveData\\{worldSeed}\\settings.json"))
+            using (StreamWriter sw = new StreamWriter($"{currentDirectory}\\CaveData\\{game.seed}\\save.json"))
             using (JsonWriter writer = new JsonTextWriter(sw))
             {
-                serializer.Serialize(writer, settingsJson);
+                serializer.Serialize(writer, saveJson);
             }
         }
-        public static SettingsJson tryLoadSettings(Game game)
+        public static SaveJson tryLoadSave(Game game)
         {
-            if (!System.IO.File.Exists($"{currentDirectory}\\CaveData\\{game.seed}\\settings.json")) { return null; }
+            if (!System.IO.File.Exists($"{currentDirectory}\\CaveData\\{game.seed}\\save.json")) { return null; }
 
-            SettingsJson settingsJson;
-            using (StreamReader f = new StreamReader($"{currentDirectory}\\CaveData\\{game.seed}\\settings.json"))
+            SaveJson saveJson;
+            using (StreamReader f = new StreamReader($"{currentDirectory}\\CaveData\\{game.seed}\\save.json"))
             {
                 string content = f.ReadToEnd();
-                settingsJson = JsonConvert.DeserializeObject<SettingsJson>(content);
+                saveJson = JsonConvert.DeserializeObject<SaveJson>(content);
             }
-            return settingsJson;
+            return saveJson;
         }
         public static void saveDimensionData(Screens.Screen screen)
         {

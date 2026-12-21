@@ -1366,8 +1366,8 @@ namespace Cave
                 (HashSet<(int x, int y)> airTilesWithSoilUnder, HashSet<(int x, int y)> airTilesWithSoilNext, HashSet<(int x, int y)> airTilesWithSoilOver, HashSet<(int x, int y)> liquidTilesWithSoilUnder, HashSet<(int x, int y)> liquidTilesWithSoilNext, HashSet<(int x, int y)> liquidTilesWithSoilOver, HashSet<(int x, int y)> liquidTilesWithAirOver, HashSet<(int x, int y)> airTiles, HashSet<(int x, int y)> liquidTiles, HashSet<(int x, int y)> solidTiles) spawnLocations = getSpawnLocations();
 
                 BiomeTraits mainBiomeTraits = biomeIndex[16, 16][0].traits;  // Middle of chunk
-                if (spawnEntitiesBool) { spawnChunkEntities(mainBiomeTraits, spawnLocations); }
-                if (spawnPlants) { spawnChunkPlants(mainBiomeTraits, spawnLocations); }
+                if (screen.game.spawnEntitiesBool) { spawnChunkEntities(mainBiomeTraits, spawnLocations); }
+                if (screen.game.spawnPlants) { spawnChunkPlants(mainBiomeTraits, spawnLocations); }
 
                 for (int i = 0; i < 32; i++)
                 {

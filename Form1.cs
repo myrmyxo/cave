@@ -276,14 +276,14 @@ namespace Cave
             // 3548078961 : giant fish in oceaon omggggg also banger terrain like wtf
             // 3452270044 : chill start frost inside ocean
 
-            Game game = new Game(this);
-            timer1.Tag = game;
+            GameManager gameManager = new GameManager();
+            timer1.Tag = gameManager;
             timeAtLauch = DateTime.Now;
         }
         private void timer1_Tick(object sender, EventArgs e)
         {
-            Game game = (Game)timer1.Tag;
-            game.runGame(this, gamePictureBox, overlayPictureBox);
+            GameManager gameManager = (GameManager)timer1.Tag;
+            gameManager.runGameManager(gamePictureBox, overlayPictureBox);
         }
         private void KeyIsDown(object sender, KeyEventArgs e)
         {
@@ -347,8 +347,10 @@ namespace Cave
         }
         private void Form1_FormClosing(object sender, FormClosingEventArgs e)
         {
-            Game game = (Game)timer1.Tag;
-            foreach (Screens.Screen screen in game.loadedScreens.Values)
+            GameManager gameManager = (GameManager)timer1.Tag;
+            if (gameManager.currentGame is null) { return; }
+
+            foreach (Screens.Screen screen in gameManager.currentGame.loadedScreens.Values)
             {
                 screen.putEntitiesAndPlantsInChunks();
                 saveAllChunks(screen);
@@ -462,7 +464,7 @@ namespace Cave
             biomeBitmap.RotateFlip(RotateFlipType.RotateNoneFlipY);
             Bitmap upscaledBiomeBitmap = new Bitmap(biomeBitmap.Width * 4, biomeBitmap.Height * 4);
             screen.pasteImage(upscaledBiomeBitmap, biomeBitmap, (0, 0), (0, 0), 4);
-            upscaledBiomeBitmap.Save($"{currentDirectory}\\BiomeMaps\\BiomeMap of seed {worldSeed}.png");
+            upscaledBiomeBitmap.Save($"{currentDirectory}\\BiomeMaps\\BiomeMap of seed {screen.game.seed}.png");
         }
     }
     public class MathF

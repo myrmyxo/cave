@@ -13,30 +13,9 @@ namespace Cave
     {
         public static (int, int, int)? globalNullTuple3 = null;
 
-        public const float div32 = 0.03125f;
-        public const float _1On255 = 0.00393f;
-        public const float _1On17 = 0.0588f;
-
-        public static int debugTestIntOne = 0;
-        public static int debugTestIntTwo = 0;
-        public static int debugTestIntThree = 0;
-        public static int debugTestIntFourth = 0;
-
-        // Game rules
-        public static bool devMode = true;
-        public static bool doBackgroundStructureGeneration = true;
-        public static bool moveLiquids = true;
-
-        public static bool loadStructuresYesOrNo = false;
-        public static bool spawnLakes = false;
-        public static bool spawnNormalStructures = false;
-        public static bool spawnNests = false;
-        public static bool spawnVillages = false;
-        public static bool spawnLoneHouses = false;
-        public static bool spawnEntitiesBool = false;
-        public static bool spawnPlants = false;
-
-        public static int chunkLoadMininumRadius = 6;
+        public const float DIV32 = 0.03125f;
+        public const float _1ON255 = 0.00393f;
+        public const float _1ON17 = 0.0588f;
 
         public static Bitmap black32Bitmap = new Bitmap(32, 32);
         public static Bitmap transBlue32Bitmap = new Bitmap(32, 32);
@@ -76,13 +55,6 @@ namespace Cave
         public static int liquidSlideCount = 0;
 
         public static string currentDirectory;
-
-        public static int currentStructureId = 0;
-        public static int currentEntityId = 0;
-        public static int currentPlantId = 0;
-        public static int currentDimensionId = 0;
-
-        public static long worldSeed = 0;
 
         public static (int, int)[] doubleZeroArray = new (int, int)[1] { (0, 0) };
         public static (int, int)[] squareModArray = new (int, int)[4] { (0, 0), (1, 0), (0, 1), (1, 1) };

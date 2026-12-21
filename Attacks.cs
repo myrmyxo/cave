@@ -121,7 +121,7 @@ namespace Cave
                     (int x, int y) attackPos = (pos.x + motherEntity.direction.x, pos.y + motherEntity.direction.y);
                     if (state == 0) { posToAttackList.Add((attackPos, this)); }
                     posToDrawList.Add((attackPos, Color.White));
-                    if (devMode || state >= 3) { finishAttack(); }
+                    if (screen.game.devMode || state >= 3) { finishAttack(); }
                 }
                 else if (type == (3, 1, 0, 5)) // hornet mandible attack
                 {

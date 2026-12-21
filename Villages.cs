@@ -506,7 +506,7 @@ namespace Cave
                 applyTraitsToStructure();
                 testStructureVariation();
                 currentRoomId = 0;
-                id = currentStructureId;    // id is STRUCTURE id, in the game, roomId is room ID in the VILLAGE. BC Houses are both structures, and parts of villages
+                id = screen.game.currentStructureId;    // id is STRUCTURE id, in the game, roomId is room ID in the VILLAGE. BC Houses are both structures, and parts of villages
 
                 (int x, int y)? posToSpawn = findNextHousePosition(screen, pos, null, traits);
                 if (posToSpawn is null) { isToBeDestroyed = true; return false; }
@@ -517,7 +517,7 @@ namespace Cave
                 currentRoomId++;
 
                 // House validated if the first room is validated
-                currentStructureId++;
+                screen.game.currentStructureId++;
                 if (isPartOfVillage) { village.houses[id] = this; }
                 commonPostStructureValidationInit();
 
@@ -810,7 +810,7 @@ namespace Cave
                 pos = posToPut;
                 seed = seedToPut;
                 type = typeToPut;
-                id = currentStructureId;
+                id = screen.game.currentStructureId;
                 traits = getStructureTraits(type);
                 applyTraitsToStructure();
                 testStructureVariation();
@@ -818,7 +818,7 @@ namespace Cave
                 if (!spawnHouses()) { return; }
                 updateTiles();
 
-                currentStructureId++;
+                screen.game.currentStructureId++;
                 commonPostStructureValidationInit();
 
                 saveStructure();

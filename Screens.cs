@@ -39,8 +39,99 @@ namespace Cave
 {
     public class Screens
     {
+        public class GameManager
+        {
+            public Game currentGame;
+
+            public GameManager()
+            {
+                makeBiomeDiagrams();
+                loadGame();
+            }
+
+            public void makeBiomeDiagrams()
+            {
+                // to make biome diagrams for testinggggg       order : temp, humi, acid, toxi, sali, illu, ocea
+                for (int i = 0; i < 0; i++)
+                {
+                    int a = rand.Next(4);
+                    int b = 0;
+                    while (b == a) { b = rand.Next(4); }
+                    int c = rand.Next(1024);
+                    int d = rand.Next(1024);
+                    makeBiomeDiagram((0, 0), (a, b), new int[] { c, d, 512, 512, 512 }, "-");
+                }
+                int counti = 0;
+                for (int i = -512; i < -1000/*1536*/; i += 64)
+                {
+                    makeBiomeDiagram((0, 0), (0, 1), new int[] { 512, 512, 512, 512, i }, counti.ToString());
+                    counti++;
+                }
+
+            }
+            public void runGameManager(PictureBox gamePictureBox, PictureBox overlayPictureBox)
+            {
+                if (currentGame != null) { currentGame.runGame(gamePictureBox, overlayPictureBox); }
+            }
+            public void loadGame()
+            {
+                // Setting game Rules
+                bool devMode = true;
+                bool doBackgroundStructureGeneration = false;
+                bool moveLiquids = true;
+
+                bool loadStructuresYesOrNo = false;
+                bool spawnLakes = false;
+                bool spawnNormalStructures = false;
+                bool spawnNests = false;
+                bool spawnVillages = false;
+                bool spawnLoneHouses = false;
+                bool spawnEntitiesBool = false;
+                bool spawnPlants = false;
+
+                bool spawnNOTHING = false;
+                bool spawnEVERYTHING = false;
+                if (spawnNOTHING) { loadStructuresYesOrNo = false; spawnLakes = false; spawnNormalStructures = false; spawnNests = false; spawnVillages = false; spawnLoneHouses = false; spawnEntitiesBool = false; spawnPlants = false; }
+                if (spawnEVERYTHING) { loadStructuresYesOrNo = true; spawnLakes = true; spawnNormalStructures = true; spawnNests = true; spawnVillages = true; spawnLoneHouses = true; spawnEntitiesBool = true; spawnPlants = true; }
+
+                int chunkLoadMininumRadius = 6;
+
+                // Setting start dimension type
+                ((int type, int subType) type, bool isMonoBiome)? forceDimensionType = null;
+                if (false) { forceDimensionType = ((3, 0), false); }
+                if (false) { forceDimensionType = ((2, 1), true); }
+
+                long? forceSeed = null;
+                forceSeed = 123456;
+
+                // To export PNG
+                int? PNGsize = null;
+                // PNGsize = 100;
+
+                currentGame = new Game(forceSeed, forceDimensionType, PNGsize, devMode, doBackgroundStructureGeneration, moveLiquids, loadStructuresYesOrNo,
+                    spawnLakes, spawnNormalStructures, spawnNests, spawnVillages, spawnLoneHouses, spawnEntitiesBool, spawnPlants, chunkLoadMininumRadius);
+            }
+        }
+
         public class Game
         {
+            // Game Rules
+            public bool devMode;
+            public bool doBackgroundStructureGeneration;
+            public bool moveLiquids;
+
+            public bool loadStructuresYesOrNo;
+            public bool spawnLakes;
+            public bool spawnNormalStructures;
+            public bool spawnNests;
+            public bool spawnVillages;
+            public bool spawnLoneHouses;
+            public bool spawnEntitiesBool;
+            public bool spawnPlants;
+
+            public int chunkLoadMininumRadius;
+
+            // Other
             public List<string> DebugMessageLogs = new List<string>();
             public List<string> structureGenerationLogs = new List<string>();
             public Dictionary<(int dim, int x, int y), int> structureGenerationLogsStructureUpdateCount = new Dictionary<(int dim, int x, int y), int>();
@@ -56,6 +147,10 @@ namespace Cave
             public Bitmap overlayBitmap;
             public long seed;
             public int livingDimensionId = -1;
+            public int currentStructureId = 0;
+            public int currentEntityId = 0;
+            public int currentPlantId = 0;
+            public int currentDimensionId = 0;
 
             public int zoomLevel;
             public float realZoomLevel;
@@ -80,109 +175,82 @@ namespace Cave
 
             public HashSet<(int x, int y)> foregroundHidingPositions;
 
-            public Game(Form form)
+            public Game(long? forceSeed = null, ((int type, int subType) type, bool isMonoBiome)? forceDimensionType = null, int? PNGsize = null, bool devModeToPut = true,
+                bool doBackgroundStructureGenerationToPut = true, bool moveLiquidsToPut = true, bool loadStructuresYesOrNoToPut = true, bool spawnLakesToPut = true,
+                bool spawnNormalStructuresToPut = true, bool spawnNestsToPut = true, bool spawnVillagesToPut = true, bool spawnLoneHousesToPut = true,
+                bool spawnEntitiesBoolToPut = true, bool spawnPlantsToPut = true, int chunkLoadMininumRadiusToPut = 6)
             {
-                devMode = true;
-                bool randomSeed = true;
-                seed = 123456;
+                // Game rules
+                devMode = devModeToPut;
+                doBackgroundStructureGeneration = doBackgroundStructureGenerationToPut;
+                moveLiquids = moveLiquidsToPut;
 
-                int idToPut = 0;
-                (int type, int subType) forceBiome = (0, 0);
-                bool isMonoeBiomeToPut = false;
-                bool isPngToExport = false;
+                loadStructuresYesOrNo = loadStructuresYesOrNoToPut;
+                spawnLakes = spawnLakesToPut;
+                spawnNormalStructures = spawnNormalStructuresToPut;
+                spawnNests = spawnNestsToPut;
+                spawnVillages = spawnVillagesToPut;
+                spawnLoneHouses = spawnLoneHousesToPut;
+                spawnEntitiesBool = spawnEntitiesBoolToPut;
+                spawnPlants = spawnPlantsToPut;
 
-                if (false) { forceBiome = (3, 0); isMonoeBiomeToPut = false; }
-                if (false) { forceBiome = (2, 1); isMonoeBiomeToPut = true; }
+                chunkLoadMininumRadius = chunkLoadMininumRadiusToPut;
 
-                int PNGsize = 100;
-
-                zoomLevel = 42;
-                realZoomLevel = zoomLevel;
-                effectiveRadius = chunkLoadMininumRadius;
-                
-                doBackgroundStructureGeneration = false;
-                loadStructuresYesOrNo = true;
-                spawnLakes = false;
-                spawnNormalStructures = false;
-                spawnNests = false;
-                spawnVillages = true;
-                spawnLoneHouses = true;
-                spawnEntitiesBool = false;
-                spawnPlants = false;
-
-                bool spawnNOTHING = false;
-                bool spawnEVERYTHING = false;
-                if (spawnNOTHING) { loadStructuresYesOrNo = false; spawnLakes = false; spawnNormalStructures = false; spawnNests = false; spawnVillages = false; spawnLoneHouses = false; spawnEntitiesBool = false; spawnPlants = false; }
-                if (spawnEVERYTHING) { loadStructuresYesOrNo = true; spawnLakes = true; spawnNormalStructures = true; spawnNests = true; spawnVillages = true; spawnLoneHouses = true; spawnEntitiesBool = true; spawnPlants = true; }
-
-                if (randomSeed)
+                // Find seed and load save
+                if (forceSeed is null)
                 {
                     seed = rand.Next(1000000);
                     for (int i = rand.Next(1000); i > 0; i--) { seed = LCGxPos(seed); }
                 }
-                worldSeed = seed;
+                else { seed = forceSeed.Value; }
                 Files.createFolders(seed);
 
-                playerList = new List<Player>();
+                SaveJson saveJson = tryLoadSave(this);
+                int playerDimensionID = applySave(saveJson);    // If there's no save, playerDimensionID will be equal to 0
+
+                // Loading player dimension THEN player
                 overlayBitmap = new Bitmap(512, 128);
+                setBaseZoomLevel();
+                makeGameBitmaps();
 
-                SettingsJson settings;
-                settings = tryLoadSettings(this);
-                applySettings(settings);
+                Screen playerDimension = loadDimension(playerDimensionID, forceDimensionType ?? ((0, 0), false));
+                Player player = makePlayer(playerDimension, saveJson);
+                playerDimension.postPlayerLoadingScreenInit();
 
-                playerList.Add(new Player(settings));
-                Player player = playerList[0];
-
-                timeElapsed = 0;
-
-                // to make biome diagrams for testinggggg       order : temp, humi, acid, toxi, sali, illu, ocea
-                for (int i = 0; i < 0; i++)
-                {
-                    int a = rand.Next(4);
-                    int b = 0;
-                    while (b == a) { b = rand.Next(4); }
-                    int c = rand.Next(1024);
-                    int d = rand.Next(1024);
-                    makeBiomeDiagram((0, 0), (a, b), new int[] { c, d, 512, 512, 512 }, "-");
-                }
-                int counti = 0;
-                for (int i = -512; i < -1000/*1536*/; i += 64)
-                {
-                    makeBiomeDiagram((0, 0), (0, 1), new int[] { 512, 512, 512, 512, i }, counti.ToString());
-                    counti++;
-                }
-
-                if (settings != null) { idToPut = settings.player.currentDimension; }
-
-                if (isPngToExport)
+                // PNG export
+                if (PNGsize != null)
                 {
                     debugMode = true;
-                    int oldChunkLength = chunkLoadMininumRadius;
-                    chunkLoadMininumRadius = PNGsize;
-                    findEffectiveChunkLoadingRadius();
-                    loadDimension(idToPut, true, isMonoeBiomeToPut, forceBiome.type, forceBiome.subType);
-                    setPlayerDimension(player, idToPut);
-                    player.placePlayer();
-                    timeAtLauch = DateTime.Now;
+                    setBaseZoomLevel(16 * PNGsize.Value);
+                    makeGameBitmaps();
 
-                    runGame(form, null, null);
+                    runGame(null, null);
+                    loadedScreens[playerDimensionID].updateScreen(true);
+                    upscaleGameBitmap(loadedScreens[playerDimensionID], player, true).Save($"{currentDirectory}\\caveMap.png");
+
+                    debugMode = false;
+                    setBaseZoomLevel();
                     makeGameBitmaps();
-                    loadedScreens[idToPut].updateScreen(true);
-                    upscaleGameBitmap(loadedScreens[idToPut], player, true).Save($"{currentDirectory}\\caveMap.png");
-                    makeGameBitmaps();
-                    chunkLoadMininumRadius = oldChunkLength;
-                    findEffectiveChunkLoadingRadius();
-                }
-                else
-                {
-                    makeGameBitmaps();
-                    loadDimension(idToPut, false, isMonoeBiomeToPut, forceBiome.type, forceBiome.subType);
-                    setPlayerDimension(player, idToPut);
-                    player.placePlayer();
                 }
 
+                // Misc Debugging Shit
                 if (false) { makeSTATS(loadedScreens.Values.ToList()[0], 100000); }
                 if (false) { makeBiomeMap(loadedScreens.Values.ToList()[0], 250); }
+            }
+            public void setBaseZoomLevel(int zoomLevelToPut = 42)
+            {
+                zoomLevel = zoomLevelToPut;
+                realZoomLevel = zoomLevel;
+                findEffectiveChunkLoadingRadius();
+            }
+            public Player makePlayer(Screen playerDimension, SaveJson saveJson)
+            {
+                playerList = new List<Player>();
+                Player player;
+                if (saveJson is null) { player = new Player(playerDimension, (6, 0)); } // Either create new player (Goblin)
+                else { player = new Player(playerDimension, saveJson.player); }         // Or load player
+                playerList.Add(player);
+                return player;
             }
             public void movePlayerStuff(Player player)
             {
@@ -191,15 +259,16 @@ namespace Cave
 
                 player.movePlayer();
             }
-            public void applySettings(SettingsJson settings)
+            public int applySave(SaveJson save)
             {
-                if (settings == null) { return; }
-                timeElapsed = settings.time;
-                currentStructureId = settings.structureId;
-                currentEntityId = settings.entityId;
-                currentPlantId = settings.plantId;
-                currentDimensionId = settings.dimensionId;
-                livingDimensionId = settings.livingDimensionId;
+                if (save == null) { timeElapsed = 0; return 0; }
+                timeElapsed = save.time;
+                currentStructureId = save.structureId;
+                currentEntityId = save.entityId;
+                currentPlantId = save.plantId;
+                currentDimensionId = save.dimensionId;
+                livingDimensionId = save.livingDimensionId;
+                return save.player.currentDimension;
             }
             public void makeChunkLoadingPoints(HashSet<int> testedStructures, int currentMagnitude, Structure structureToTest = null)
             {
@@ -238,7 +307,7 @@ namespace Cave
                     }
                 }
             }
-            public void runGame(Form form, PictureBox gamePictureBox, PictureBox overlayPictureBox)
+            public void runGame(PictureBox gamePictureBox, PictureBox overlayPictureBox)
             {
                 if (pausePress) { return; }
 
@@ -419,7 +488,7 @@ namespace Cave
                 updateCurrentDialogue(player);
                 if (relationshipsDict.Count > 100) { relationshipsDict = new Dictionary<(int entityId1, int entityId2), OneRelationship>(); }   // To prevent it becoming infinite (would not happen but whatever)
 
-                saveSettings(this);
+                saveSave(this);
 
                 // go back 10 times if fastForward
                 if (fastForward && framesFastForwarded < 10)
@@ -740,11 +809,11 @@ namespace Cave
                 player.dimension = targetDimension;
                 // unloadAllDimensions(false);
             }
-            public Screen loadDimension(int idToLoad, bool isPngToExport = false, bool isMonoToPut = false, int typeToPut = -999, int subTypeToPut = -999)
+            public Screen loadDimension(int idToLoad, ((int type, int subType) type, bool isMonoBiome)? forceDimensionType = null)
             {
                 if (!loadedScreens.ContainsKey(idToLoad))
                 {
-                    Screen newScreen = new Screen(this, idToLoad, isMonoToPut, typeToPut, subTypeToPut);
+                    Screen newScreen = new Screen(this, idToLoad, forceDimensionType);
                     loadedScreens[idToLoad] = newScreen;
                     return newScreen;
                 }
@@ -842,7 +911,7 @@ namespace Cave
             public HashSet<(int x, int y)> inertStructureLoadedChunkIndexes = new HashSet<(int x, int y)>();
             public HashSet<(int x, int y)> dynamicStructureLoadedChunkIndexes = new HashSet<(int x, int y)>();
 
-            public Screen(Game gameToPut, int idToPut, bool isMonoToPut = false, int forceType = -999, int forceSubType = -999)
+            public Screen(Game gameToPut, int idToPut, ((int type, int subType) type, bool isMonoBiome)? forceDimensionType = null)
             {
                 game = gameToPut;
                 id = idToPut;
@@ -855,10 +924,10 @@ namespace Cave
                 }
                 else
                 {
-                    if (forceType != -999)
+                    if (forceDimensionType != null)
                     {
-                        type = (forceType, forceSubType);
-                        isMonoBiome = isMonoToPut;
+                        type = forceDimensionType.Value.type;
+                        isMonoBiome = forceDimensionType.Value.isMonoBiome;
                     }
                     else
                     {
@@ -874,12 +943,16 @@ namespace Cave
                         }
                     }
                     seed = game.seed + id;
-                    currentDimensionId++;
+                    game.currentDimensionId++;
                     if (game.livingDimensionId == -1 && isMonoBiome == false && type == (2, 0)) { game.livingDimensionId = id; }
                 }
                 traits = getDimensionTraits(type);
                 saveDimensionData(this);
                 createDimensionFolders(game, id);
+                if (game.playerList != null && game.playerList.Count > 0) { postPlayerLoadingScreenInit(); }
+            }
+            public void postPlayerLoadingScreenInit()
+            {
                 Player player = game.playerList[0];
                 chunkX = ChunkIdx(player.posX);
                 chunkY = ChunkIdx(player.posY);
@@ -1142,7 +1215,7 @@ namespace Cave
                 }
                 extraLoadedMegaChunks = newExtraLoadedMegaChunks;
 
-                if (doBackgroundStructureGeneration)
+                if (game.doBackgroundStructureGeneration)
                 {
                     if (generatingMegachunk is null)
                     {

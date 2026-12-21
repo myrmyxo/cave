@@ -29,11 +29,11 @@ using static Cave.Attacks;
 using static Cave.Files;
 using static Cave.Plants;
 using static Cave.Screens;
-
 using static Cave.Chunks;
 using static Cave.Players;
 using static Cave.Particles;
 using static Cave.Dialogues;
+using static Cave.Villages;
 
 namespace Cave
 {
@@ -42,9 +42,6 @@ namespace Cave
         public class Player : Entity
         {
             public int dimension = 0;
-
-            public int structureX = 0;
-            public int structureY = 0;
 
             public float realCamPosX = 0;
             public float realCamPosY = 0;
@@ -60,35 +57,36 @@ namespace Cave
             public int craftCursor = 0;
 
             public List<((float x, float y) pos, (float x, float y) angle, (int lives, bool lifeLoss) life)> rayCastsToContinue = new List<((float x, float y) pos, (float x, float y) angle, (int lives, bool lifeLoss) life)>();
-            public Player(SettingsJson settingsJson)
+            public Player(Screens.Screen screenToPut, PlayerJson playerJson)
             {
+                screen = screenToPut;
+                applyEntityJson(playerJson);    // contains transformEntity so contains Color and LightColor finding
+                setCamToPlayerPos();
+                testOrphanage();
+
+                screen.game.setPlayerDimension(this, screenToPut.id);
+            }
+            public Player(Screens.Screen screenToPut, (int type, int subType) typeToPut)
+            {
+                screen = screenToPut;
+                id = screen.game.currentEntityId;
+                screen.game.currentEntityId++;
+
                 seed = rand.Next(999999);
-                // transformEntity((4, 1), true);      // Nematode
-                transformEntity((6, 0), true);      // Goblin
+                transformEntity(typeToPut, true);   // contains transformEntity so contains Color and LightColor finding
+                initializeInventory();
+                timeAtBirth = timeElapsed;
+                setCamToPlayerPos();
 
-                if (settingsJson == null) { initializeInventory(); }
-                else
-                {
-                    realPosX = settingsJson.player.pos.x;
-                    posX = (int)realPosX;
-                    realPosY = settingsJson.player.pos.y;
-                    posY = (int)realPosY;
-                    (Dictionary<(int index, int subType, int typeOfElement), int>, List<(int index, int subType, int typeOfElement)>) returnTuple = arrayToInventory(settingsJson.player.inv);
-                    inventoryQuantities = returnTuple.Item1;
-                    inventoryElements = returnTuple.Item2;
-                    timeAtLastDig = settingsJson.player.lastDP.x;
-                    timeAtLastPlace = settingsJson.player.lastDP.y;
-                }
-
+                screen.game.setPlayerDimension(this, screenToPut.id);
+                placePlayer();
+            }
+            public void setCamToPlayerPos()
+            {
                 camPosX = posX;
                 realCamPosX = camPosX;
                 camPosY = posY;
                 realCamPosY = camPosY;
-
-                findColor();
-                findLightColor();
-
-                currentEntityId++;
             }
             public void placePlayer()
             {
@@ -105,7 +103,7 @@ namespace Cave
                     realCamPosY = camPosY;
                 }
 
-                if (devMode) { return; }
+                if (screen.game.devMode) { return; }
                 int counto = 0;
                 (int x, int y) chunkPos = (0, 0);
                 Chunk chunk;
@@ -122,15 +120,13 @@ namespace Cave
                                 realPosX = posX;
                                 posY = chunk.pos.y * 32 + j;
                                 realPosY = posY;
-                                goto ExitLoop;
+                                return; // Found suitable position !
                             }
                         }
                     }
                     chunkPos = spiralProgression(chunkPos);
                     counto++;
                 }
-            ExitLoop:;
-                initializeInventory();
             }
             public override void initializeInventory()
             {
@@ -143,7 +139,7 @@ namespace Cave
                 inventoryElements = new List<(int index, int subType, int typeOfElement)> { (6, 0, 5) };    // hand
                 if (allTools) { foreach ((int type, int subType) key in toolsSprites.Keys) { inventoryElements.Add((key.type, key.subType, 4)); } }
 
-                if (devMode)
+                if (screen.game.devMode)
                 {
                     if (allEntities) { foreach ((int type, int subType) key in entityTraitsDict.Keys) { inventoryElements.Add((key.type, key.subType, 1)); } }
                     else if (!noEntities)

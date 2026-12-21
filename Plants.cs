@@ -94,7 +94,7 @@ namespace Cave
                 seed = LCGint1(Abs((int)chunkToPut.chunkSeed));
                 seed = Abs(seed + rand.Next(100000)); // TO CHANGE TOCHANGE cuz false randommmm
                 randValue = seed;
-                id = currentPlantId;
+                id = chunkToPut.screen.game.currentPlantId;
                 growthLevel = 0;
                 transformPlant(typeToPut);
                 plantElement = new PlantElement(this, (0, 0), traits.plantElementType, seed, null, true);
@@ -104,7 +104,7 @@ namespace Cave
                 makeBitmap();
                 timeAtLastGrowth = timeElapsed;
 
-                currentPlantId++;
+                chunkToPut.screen.game.currentPlantId++;
                 hasBeenModified = true;
             }
             public Plant(Screens.Screen screenToPut, (int, int) posToPut, (int type, int subType) typeToPut)
@@ -114,7 +114,7 @@ namespace Cave
                 posY = posToPut.Item2;
                 seed = rand.Next(1000000000); //                               FALSE RANDOM NOT SEEDED ARGHHEHEEEE
                 randValue = seed;
-                id = currentPlantId;
+                id = screenToPut.game.currentPlantId;
                 growthLevel = 0;
                 transformPlant(typeToPut);
                 if (!testIfPlantPositionValid()) { isDeadAndShouldDisappear = true; return; }
@@ -125,7 +125,7 @@ namespace Cave
                 makeBitmap();
                 timeAtLastGrowth = timeElapsed;
 
-                currentPlantId++;
+                screenToPut.game.currentPlantId++;
                 hasBeenModified = true;
             }
             public int getplantRandValue(int mod = -1)

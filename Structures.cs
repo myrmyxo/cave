@@ -105,7 +105,7 @@ namespace Cave
                 seed = seedToPut;
                 screen = screenToPut;
                 pos = posToPut;
-                id = currentStructureId;
+                id = screen.game.currentStructureId;
 
                 if (forceType != null) { type = forceType.Value; }
                 else { type = findStructureType(); }
@@ -117,7 +117,7 @@ namespace Cave
                 if (!isPlayerGenerated) { drawStructure(); } // contains imprintChunks()
 
                 if (isErasedFromTheWorld) { return; }   // if the structure FAILED, don't do anything. Don't add it or anything else
-                currentStructureId++;
+                screen.game.currentStructureId++;
 
                 commonPostStructureValidationInit();
 
@@ -468,7 +468,7 @@ namespace Cave
                     }
                     new Particle(screen, pos, pos, (1, 4, 0));
                     Screens.Screen livingDimensionScreen;
-                    if (screen.game.livingDimensionId == -1) { livingDimensionScreen = screen.game.loadDimension(currentDimensionId, false, false, 2, 0); }
+                    if (screen.game.livingDimensionId == -1) { livingDimensionScreen = screen.game.loadDimension(screen.game.currentDimensionId, ((2, 0), false)); }
                     else { livingDimensionScreen = screen.game.loadDimension(screen.game.livingDimensionId); }
                     Structure sister = new Structure(livingDimensionScreen, pos, seed, (3, 0, 1), true);
                     screen.game.structuresToAdd[sister.id] = sister;
